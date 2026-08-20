@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2D → 3D 구름 실험실</title>
+<style>
+  :root{
+    --bg:#0f1420;
+    --bg-soft:#161d2e;
+    --panel:#1b2437;
+    --panel-2:#212c42;
+    --ink:#eef2fb;
+    --ink-soft:#9aa8c4;
+    --ink-dim:#6b7896;
+    --line:#2b3752;
+    --gold:#f0b429;
+    --gold-soft:#ffd572;
+    --sky:#5b8fd6;
+    --violet:#8b7fe8;
+    --teal:#43c6b8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",-apple-system,"Helvetica Neue",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px}
+
+  /* HERO */
+  header.hero{
+    position:relative;padding:72px 22px 54px;text-align:center;overflow:hidden;
+    border-bottom:1px solid var(--line);
+  }
+  header.hero::before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(120% 80% at 50% -10%,rgba(240,180,41,.14),transparent 55%),
+               radial-gradient(80% 60% at 80% 20%,rgba(139,127,232,.12),transparent 60%);
+    pointer-events:none;
+  }
+  .eyebrow{position:relative;font-size:12px;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--gold);font-weight:700;margin-bottom:18px}
+  header.hero h1{position:relative;font-size:clamp(34px,6.5vw,60px);font-weight:800;
+    line-height:1.04;letter-spacing:-.02em;margin-bottom:20px}
+  header.hero h1 .dim{color:var(--ink-soft);font-weight:300}
+  header.hero h1 .g{color:var(--gold)}
+  header.hero p{position:relative;max-width:600px;margin:0 auto;font-size:17px;color:var(--ink-soft)}
+  .badges{position:relative;margin-top:30px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .badge{font-size:13px;font-weight:600;padding:7px 15px;border-radius:22px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink-soft)}
+  .badge b{color:var(--ink)}
+
+  /* SECTION */
+  section.step{padding:60px 0;border-bottom:1px solid var(--line)}
+  .tag2d{color:var(--sky)} .tag3d{color:var(--gold)}
+  .step-num{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--gold);margin-bottom:8px}
+  .step h2{font-size:clamp(25px,4.2vw,36px);font-weight:800;letter-spacing:-.01em;margin-bottom:12px}
+  .step .lead{font-size:16.5px;color:var(--ink-soft);max-width:680px;margin-bottom:6px}
+
+  .analogy{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);
+    border-radius:0 12px 12px 0;padding:15px 20px;margin:22px 0;font-size:15px;color:var(--ink)}
+  .analogy b{color:var(--gold-soft)}
+
+  .demo{display:grid;grid-template-columns:1fr;gap:24px;margin-top:28px}
+  @media(min-width:780px){.demo{grid-template-columns:300px 1fr;align-items:start}}
+
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .controls h3{font-size:12.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-dim);
+    margin-bottom:18px;font-weight:700}
+  .ctrl{margin-bottom:20px}.ctrl:last-child{margin-bottom:0}
+  .ctrl label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px;font-weight:600}
+  .ctrl label .val{color:var(--gold);font-variant-numeric:tabular-nums}
+  .ctrl .hint{font-size:12.5px;color:var(--ink-dim);margin-top:6px;line-height:1.5}
+  input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;
+    background:var(--panel-2);outline:none;cursor:pointer;border:1px solid var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--gold);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--gold);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--gold);
+    border:3px solid var(--bg);cursor:pointer}
+
+  .stage{background:var(--bg-soft);border:1px solid var(--line);border-radius:16px;padding:16px;
+    display:flex;flex-direction:column}
+  .stage .cap{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;
+    gap:9px;flex-wrap:wrap}
+  .stage .cap .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.03em}
+  .pill.d2{background:rgba(91,143,214,.16);color:var(--sky)}
+  .pill.d3{background:rgba(240,180,41,.16);color:var(--gold)}
+  canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:9px;display:block;background:#0a0e17}
+  canvas.smooth{image-rendering:auto}
+  .note{font-size:12.5px;color:var(--ink-dim);margin-top:11px;line-height:1.55}
+
+  .slice-strip{display:flex;gap:7px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}
+  .slice-mini{flex:0 0 auto;text-align:center}
+  .slice-mini canvas{width:70px;height:70px;border:1px solid var(--line)}
+  .slice-mini span{font-size:10.5px;color:var(--ink-dim);display:block;margin-top:4px}
+  .slice-mini.active canvas{border:2px solid var(--gold)}
+  .slice-mini.active span{color:var(--gold)}
+
+  .formula{font-family:"SFMono-Regular",Consolas,monospace;font-size:14px;background:#0a0e17;
+    color:#dfe6f2;padding:14px 18px;border-radius:12px;margin:16px 0;overflow-x:auto;
+    border:1px solid var(--line)}
+  .formula .add{color:var(--gold)} .formula .same{color:var(--teal)}
+  .morph{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){.morph{grid-template-columns:1fr}}
+
+  .stage3d-wrap{position:relative}
+  #gl3d{width:100%;height:auto;aspect-ratio:16/10;border-radius:9px;cursor:grab;background:#0a0e17}
+  #gl3d:active{cursor:grabbing}
+  .drag-hint{position:absolute;top:12px;left:12px;font-size:12px;color:var(--ink);
+    background:rgba(15,20,32,.72);padding:5px 11px;border-radius:20px;pointer-events:none;
+    border:1px solid var(--line);transition:opacity .5s}
+  .drag-hint.hide{opacity:0}
+  .fps{position:absolute;bottom:12px;right:12px;font-size:11px;color:var(--ink-dim);
+    background:rgba(15,20,32,.6);padding:3px 8px;border-radius:14px;font-variant-numeric:tabular-nums}
+
+  .btn{font-size:13px;font-weight:600;padding:9px 15px;border-radius:22px;border:1.5px solid var(--line);
+    background:var(--panel-2);color:var(--ink-soft);cursor:pointer;transition:all .15s;user-select:none}
+  .btn.on{background:var(--gold);border-color:var(--gold);color:#231a03}
+  .btn:hover{border-color:var(--gold-soft)}
+  /* AI 패널 */
+  .ai-panel{background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:22px}
+  .ai-panel h3{font-size:15px;font-weight:800;margin-bottom:6px;color:var(--gold-soft)}
+  .ai-desc{font-size:13.5px;color:var(--ink-soft);margin-bottom:14px}
+  .ai-row{display:flex;gap:10px;flex-wrap:wrap}
+  .ai-row input{flex:1;min-width:200px;background:var(--bg-soft);border:1px solid var(--line);
+    border-radius:10px;padding:11px 14px;color:var(--ink);font-size:14px;font-family:inherit}
+  .ai-row input:focus{outline:none;border-color:var(--gold)}
+  .ai-examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .ai-examples span{font-size:12.5px;color:var(--ink-soft);background:var(--panel);
+    border:1px solid var(--line);border-radius:16px;padding:5px 12px;cursor:pointer;transition:.15s}
+  .ai-examples span:hover{border-color:var(--gold-soft);color:var(--ink)}
+  .ai-status{margin-top:14px;font-size:13.5px;min-height:20px;line-height:1.6}
+  .ai-status.loading{color:var(--gold-soft)}
+  .ai-status.error{color:#ff9090}
+  .ai-status.ok{color:var(--ink)}
+  .ai-status .chip{display:inline-block;background:var(--gold);color:#231a03;font-weight:700;
+    font-size:12px;padding:2px 10px;border-radius:12px;margin-right:8px}
+  .toggles{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* comparison table */
+  .cmp{margin-top:30px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .cmp-row{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line)}
+  .cmp-row:last-child{border-bottom:none}
+  .cmp-row>div{padding:14px 16px;font-size:14px}
+  .cmp-row .aspect{background:var(--panel);color:var(--ink-soft);font-weight:600}
+  .cmp-row .c2{border-left:1px solid var(--line);color:var(--ink)}
+  .cmp-row .c3{border-left:1px solid var(--line);color:var(--ink)}
+  .cmp-head>div{background:var(--panel-2);font-weight:700;font-size:13px;letter-spacing:.03em}
+  .cmp-head .c2{color:var(--sky)} .cmp-head .c3{color:var(--gold)}
+  .cmp-sect{background:var(--bg-soft);font-weight:700;font-size:12px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-dim);padding:9px 16px !important;grid-column:1/-1}
+  @media(max-width:600px){.cmp-row{grid-template-columns:1fr}.cmp-row .c2,.cmp-row .c3{border-left:none;border-top:1px solid var(--line)}}
+
+  footer{padding:54px 22px 76px;text-align:center;color:var(--ink-soft)}
+  footer .big{font-size:18px;color:var(--ink);font-weight:800;margin-bottom:12px}
+  footer p{max-width:600px;margin:0 auto 6px;font-size:14.5px}
+  footer b{color:var(--gold-soft)}
+  .warn{background:rgba(240,180,41,.1);border:1px solid var(--gold);color:var(--gold-soft);
+    padding:14px 18px;border-radius:12px;margin-top:16px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">2D → 3D 구름 실험실</div>
+  <h1><span class="dim">평평한 그림에서</span><br><span class="g">공간을 가진 구름</span>으로</h1>
+  <p>2D 구름과 3D 구름은 뿌리가 같습니다. 하지만 "본다"는 순간, 완전히 다른 세계가 열려요. 무엇이 같고 무엇이 달라지는지 직접 만지며 확인해 보세요.</p>
+  <div class="badges">
+    <div class="badge"><b>같은 것</b> · 노이즈 공식</div>
+    <div class="badge"><b>달라지는 것</b> · 보는 방법(레이마칭)</div>
+    <div class="badge"><b>새로 생기는 것</b> · 빛의 투과</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- STEP 1: the one change -->
+  <section class="step">
+    <div class="step-num">공통점 ①</div>
+    <h2>2D를 3D로 바꾸는 단 하나의 변화</h2>
+    <p class="lead">놀랍게도 노이즈 공식 자체는 거의 그대로입니다. 좌표에 <span class="tag3d">깊이(z)</span> 하나만 더 넣으면 돼요. 2D가 "가로·세로"의 얼룩이라면, 3D는 "가로·세로·깊이"의 얼룩입니다.</p>
+    <div class="formula">
+      2D:  density = fbm( <span class="same">x, y</span> )<br>
+      3D:  density = fbm( <span class="same">x, y</span>, <span class="add">z</span> )   ← <span class="add">깊이 한 개</span>만 추가!
+    </div>
+    <div class="analogy">
+      <b>비유:</b> 2D 노이즈가 벽에 그린 얼룩 무늬라면, 3D 노이즈는 <b>공간 전체를 채운 안개의 짙기</b>입니다. 어느 위치를 짚든 "여기는 얼마나 뿌연가"라는 값이 정해져 있어요. 아래에서 깊이 슬라이더를 움직이면, 같은 무늬가 살아 움직이듯 변합니다 — 3D 안개 속을 앞뒤로 걸어 들어가는 셈이죠.</p>
+    </div>
+    <div class="demo">
+      <div class="controls">
+        <h3>깊이 탐험</h3>
+        <div class="ctrl">
+          <label>깊이 z <span class="val" id="v-z">0.00</span></label>
+          <input type="range" id="s-z" min="0" max="400" step="1" value="0">
+          <div class="hint">슬라이더를 움직이면 <b>같은 3D 노이즈</b>를 다른 깊이에서 잘라 봅니다. 부드럽게 변하죠? 3D 속에서 연속적으로 이어져 있다는 증거예요.</div>
+        </div>
+        <div class="ctrl">
+          <label>무늬 크기 <span class="val" id="v-zscale">4</span></label>
+          <input type="range" id="s-zscale" min="2" max="10" step="1" value="4">
+        </div>
+      </div>
+      <div class="stage">
+        <div class="cap">깊이 z 에서 잘라낸 한 장 <span class="pill d2">2D 슬라이스</span></div>
+        <canvas id="c-zslice" width="220" height="220" class="smooth"></canvas>
+        <div class="note">이 한 장은 3D 구름의 <b>단면 하나</b>일 뿐입니다. 화면에 보이는 2D 그림은 언제나 3D 어딘가의 얇은 한 조각이에요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: loaf of bread -->
+  <section class="step">
+    <div class="step-num">공통점 ② · 결정적 차이의 시작</div>
+    <h2>3D는 "식빵 한 덩어리"</h2>
+    <p class="lead">단면 한 장이 식빵 한 조각이라면, 3D 구름은 그 조각을 <span class="tag3d">촘촘히 쌓은 덩어리 전체</span>입니다. 2D는 한 조각만 보는 것, 3D는 덩어리 전체를 갖는 것 — 여기서부터 길이 갈립니다.</p>
+    <div class="analogy">
+      <b>비유:</b> CT/MRI를 떠올려 보세요. 몸을 얇게 여러 장 찍어(2D 슬라이스) 쌓으면 3D 신체가 됩니다. 구름도 똑같아요. 아래 조각들을 <b>포개면</b> 하나의 입체 구름 덩어리가 됩니다.
+    </div>
+    <div class="demo">
+      <div class="controls">
+        <h3>덩어리 만들기</h3>
+        <div class="ctrl">
+          <label>몇 조각으로 쌓을까 <span class="val" id="v-nslice">6</span></label>
+          <input type="range" id="s-nslice" min="3" max="9" step="1" value="6">
+          <div class="hint">조각이 많을수록 매끈한 입체가 됩니다. 실제 3D 렌더링은 이걸 수십~수백 장 수준으로 잘게 쌓아요.</div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="cap">쌓아 올린 단면들 <span class="pill d3">3D 볼륨</span></div>
+        <div class="slice-strip" id="slice-strip"></div>
+        <div class="note">각 조각은 깊이가 조금씩 다른 2D 노이즈입니다. 나란히 쌓으면 "속이 꽉 찬" 구름 덩어리 — 즉 <b>부피(volume)</b>를 가진 구름이 됩니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: how to see it -->
+  <section class="step">
+    <div class="step-num">차이점 ① · 핵심</div>
+    <h2>그런데 3D를 어떻게 "보지"?</h2>
+    <p class="lead">2D는 쉬웠어요. 격자에 색을 칠하면 그게 곧 그림이었으니까. 하지만 3D 덩어리는 속이 꽉 차 있어서 그냥 볼 수 없습니다. 눈에서 <span class="tag3d">광선을 쏘아</span> 안개를 뚫고 지나가며 짙기를 더해가야 해요. 이게 <b>레이마칭(ray marching)</b>입니다.</p>
+    <div class="analogy">
+      <b>비유:</b> 안개 낀 방에 손전등을 비추는 것과 같아요. 빛이 안개를 조금씩 통과할 때마다 뿌옇게 쌓입니다. 컴퓨터는 눈에서 광선을 쏘아 <b>일정 간격으로 멈춰 서며</b> "여기 안개 얼마나 짙지?"를 반복해 묻고, 그 값을 차곡차곡 더합니다.
+    </div>
+    <div class="demo">
+      <div class="controls">
+        <h3>광선 행진</h3>
+        <div class="ctrl">
+          <label>걸음 수 (품질) <span class="val" id="v-steps2d">20</span></label>
+          <input type="range" id="s-steps2d" min="4" max="60" step="1" value="20">
+          <div class="hint">걸음이 많을수록 정확하지만 느립니다. 적으면 빠른 대신 뚝뚝 끊겨요. <b>품질 ↔ 속도</b>의 맞바꿈이 3D의 숙명입니다.</div>
+        </div>
+        <div class="ctrl">
+          <button class="btn on" id="btn-march" style="width:100%" onclick="toggleMarch()">행진 애니메이션 ▶ / ⏸</button>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="cap">눈 → 광선 → 안개 통과 <span class="pill d3">ray march</span></div>
+        <canvas id="c-march" width="440" height="220" class="smooth"></canvas>
+        <div class="note" id="march-note">왼쪽 눈에서 광선이 출발해 오른쪽으로 나아가며, 각 걸음마다 구름 짙기를 흡수합니다. 오른쪽 막대가 <b>누적된 불투명도</b>예요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 4: light -->
+  <section class="step">
+    <div class="step-num">차이점 ② · 3D에서만 생기는 것</div>
+    <h2>빛이 진짜를 만든다</h2>
+    <p class="lead">2D에서는 밝기 차이로 <span class="tag2d">입체감을 흉내</span>만 냈습니다. 3D에서는 각 지점마다 <span class="tag3d">태양 쪽으로 광선을 한 번 더</span> 쏴서, 그 앞에 구름이 얼마나 가리고 있는지 실제로 셉니다. 그래서 구름 속에 진짜 그림자와 은빛 가장자리가 생겨요.</p>
+    <div class="analogy">
+      <b>비유:</b> 구름 한 점의 밝기를 정하려면 "나와 태양 사이에 구름이 얼마나 끼어 있나"를 알아야 합니다. 앞이 두꺼우면 그늘(어두움), 얇으면 햇빛이 투과(밝음). 이 "태양을 향한 두 번째 광선"이 2D엔 없던 <b>3D만의 계산</b>입니다.
+    </div>
+    <div class="formula">
+      밝기 = 햇빛색 × <span class="add">exp( −앞을가린구름량 )</span>   ← 앞이 두꺼울수록 어두워짐 (비어의 법칙)
+    </div>
+  </section>
+
+  <!-- STEP 5: the real thing -->
+  <section class="step">
+    <div class="step-num">종합 · 진짜 3D 구름</div>
+    <h2>직접 돌려보는 볼류메트릭 구름</h2>
+    <p class="lead">앞의 모든 것 — 3D 노이즈, 식빵처럼 쌓기, 광선 행진, 태양 광선 — 을 한 번에 돌린 결과입니다. <b>드래그해서 돌려보세요.</b> 슬라이더로 구름을 조각할 수 있어요.</p>
+    <div class="ai-panel">
+      <h3>✨ AI로 구름 부르기</h3>
+      <p class="ai-desc">하늘 풍경을 문장으로 적으면, AI가 아래 슬라이더 값을 추천해 구름을 바꿉니다.</p>
+      <div class="ai-row">
+        <input type="text" id="ai-input" maxlength="500"
+               placeholder="예: 노을 지는 저녁의 부드러운 뭉게구름"
+               onkeydown="if(event.key==='Enter')runAnalyze()">
+        <button class="btn on" id="ai-go" onclick="runAnalyze()">구름 생성</button>
+      </div>
+      <div class="ai-examples">
+        <span onclick="fillExample(this)">폭풍 전의 어둡고 두꺼운 구름</span>
+        <span onclick="fillExample(this)">높고 얇은 새털구름</span>
+        <span onclick="fillExample(this)">맑은 하늘에 작은 뭉게구름</span>
+      </div>
+      <div class="ai-status" id="ai-status"></div>
+    </div>
+    <div class="demo">
+      <div class="controls">
+        <h3>구름 조각하기</h3>
+        <div class="ctrl">
+          <label>구름량 (커버리지) <span class="val" id="v-cov">50%</span></label>
+          <input type="range" id="s-cov" min="20" max="75" step="1" value="50">
+          <div class="hint">밝은 부분만 남기고 하늘을 비웁니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>짙기 (밀도) <span class="val" id="v-dens">100%</span></label>
+          <input type="range" id="s-dens" min="30" max="180" step="1" value="100">
+        </div>
+        <div class="ctrl">
+          <label>가장자리 부드러움 <span class="val" id="v-soft">0.20</span></label>
+          <input type="range" id="s-soft" min="5" max="50" step="1" value="20">
+        </div>
+        <div class="ctrl">
+          <label>태양 방향 <span class="val" id="v-sun">225°</span></label>
+          <input type="range" id="s-sun" min="0" max="360" step="5" value="225">
+          <div class="hint">밝은 면과 그림자 면이 갈립니다. 역광에선 은빛 테두리가 생겨요.</div>
+        </div>
+        <div class="ctrl">
+          <label>태양 고도 <span class="val" id="v-sunalt">60%</span></label>
+          <input type="range" id="s-sunalt" min="0" max="100" step="1" value="60">
+          <div class="hint">낮으면 노을처럼 옆에서, 높으면 한낮처럼 위에서 비칩니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>빛 따뜻함 <span class="val" id="v-warmth">60%</span></label>
+          <input type="range" id="s-warmth" min="0" max="100" step="1" value="60">
+          <div class="hint">높이면 노을빛, 낮추면 한낮의 차갑고 흰 빛.</div>
+        </div>
+        <div class="ctrl">
+          <label>워핑 세기 (비정형 결) <span class="val" id="v-warp">1.2</span></label>
+          <input type="range" id="s-warp" min="0" max="40" step="1" value="12">
+          <div class="hint">좌표를 노이즈로 밀어 소용돌이·연기 같은 결을 만듭니다. 0이면 원래 모습.</div>
+        </div>
+        <div class="ctrl">
+          <label>결 늘이기 (고도·바람) <span class="val" id="v-stretch">0.0</span></label>
+          <input type="range" id="s-stretch" min="0" max="20" step="1" value="0">
+          <div class="hint">수평으로 늘여 높은 구름의 찢긴 새털결을 흉내 냅니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>걸음 수 (품질↔속도) <span class="val" id="v-steps3d">48</span></label>
+          <input type="range" id="s-steps3d" min="16" max="90" step="1" value="48">
+          <div class="hint">느리면 이 값을 낮추세요. 모바일은 24~32 권장.</div>
+        </div>
+        <div class="ctrl">
+          <div class="toggles">
+            <div class="btn on" id="btn-anim" onclick="toggleAnim()">바람(시간) 흐름</div>
+            <div class="btn" id="btn-still" onclick="toggleStill()">고품질 스틸 ◉</div>
+          </div>
+          <div class="hint">정지 버튼: 회전·시간을 멈추고 두 겹 워핑 + 풀 그림자 + 높은 걸음 수로 한 장을 정성껏 렌더합니다.</div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="cap">실시간 레이마칭 구름 <span class="pill d3">WebGL 볼류메트릭</span></div>
+        <div class="stage3d-wrap">
+          <canvas id="gl3d"></canvas>
+          <div class="drag-hint" id="drag-hint">드래그해서 돌려보기</div>
+          <div class="fps" id="fps">— fps</div>
+        </div>
+        <div class="warn" id="glwarn">이 브라우저에서 WebGL을 시작할 수 없어요. 크롬/파이어폭스 최신 버전을 권장합니다.</div>
+        <div class="note">픽셀 하나하나에서 광선이 이 구름 덩어리를 관통하며 짙기를 더하고, 각 지점에서 태양 쪽으로 그림자를 계산합니다. 위에서 배운 원리가 지금 GPU에서 돌아가는 중이에요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 6: comparison -->
+  <section class="step" style="border-bottom:none">
+    <div class="step-num">한눈에 정리</div>
+    <h2>2D vs 3D — 같은 것과 다른 것</h2>
+    <p class="lead">결국 재료는 같고, 요리법이 다릅니다. 노이즈라는 반죽은 공유하되, 3D는 "부피"와 "빛"이라는 두 겹을 더 얹어요.</p>
+    <div class="cmp">
+      <div class="cmp-row cmp-head">
+        <div class="aspect" style="background:var(--panel-2)">관점</div>
+        <div class="c2">2D 구름</div>
+        <div class="c3">3D 구름</div>
+      </div>
+      <div class="cmp-row"><div class="cmp-sect">공통점 — 뿌리는 같다</div></div>
+      <div class="cmp-row">
+        <div class="aspect">기본 재료</div>
+        <div class="c2">Perlin·FBM·Worley 노이즈</div>
+        <div class="c3">완전히 동일 (좌표에 z만 추가)</div>
+      </div>
+      <div class="cmp-row">
+        <div class="aspect">디테일 쌓기</div>
+        <div class="c2">FBM 옥타브 겹치기</div>
+        <div class="c3">동일한 FBM, 3차원으로</div>
+      </div>
+      <div class="cmp-row">
+        <div class="aspect">구름량 조절</div>
+        <div class="c2">밝기 문턱값(커버리지)</div>
+        <div class="c3">동일한 커버리지 개념</div>
+      </div>
+      <div class="cmp-row"><div class="cmp-sect">차이점 — 여기서 갈린다</div></div>
+      <div class="cmp-row">
+        <div class="aspect">값의 의미</div>
+        <div class="c2">평면 위 픽셀의 밝기</div>
+        <div class="c3">공간 속 한 점의 안개 짙기</div>
+      </div>
+      <div class="cmp-row">
+        <div class="aspect">보는 방법</div>
+        <div class="c2">격자에 칠하면 끝</div>
+        <div class="c3">광선을 쏘아 관통·누적 (레이마칭)</div>
+      </div>
+      <div class="cmp-row">
+        <div class="aspect">조명</div>
+        <div class="c2">밝기로 입체감 흉내</div>
+        <div class="c3">태양 향한 2차 광선 = 진짜 그림자</div>
+      </div>
+      <div class="cmp-row">
+        <div class="aspect">시점</div>
+        <div class="c2">한 방향 고정</div>
+        <div class="c3">어느 각도서든 돌려보기 가능</div>
+      </div>
+      <div class="cmp-row">
+        <div class="aspect">비용</div>
+        <div class="c2">가볍고 빠름</div>
+        <div class="c3">무거움 (걸음 수 = 품질↔속도)</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="big">핵심 한 줄</div>
+  <p><b>재료(노이즈)는 그대로, 3D는 "부피"와 "빛의 투과"를 더한다.</b></p>
+  <p>2D에서 배운 얼룩 만들기가 3D에서도 똑같이 쓰이되, 그 값을 <b>공간에 채우고 · 광선으로 관통하고 · 태양빛을 통과시키는</b> 세 단계가 얹히면 실사 구름이 됩니다.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/core/noise.js"></script>
+<script src="js/api.js"></script>
+<script>
+/* 공용 노이즈 원시함수는 js/core/noise.js 로 분리됨
+   (SEED, fade, lerp, hash3, vnoise3, fbm3 — 클래식 스크립트로 먼저 로드됨) */
+
+function cloudColor(v){
+  v=Math.max(0,Math.min(1,v));
+  const lo=[0x14,0x22,0x38],mid=[0x5b,0x8f,0xd6],hi=[0xf3,0xf7,0xff];
+  let a,b,t;
+  if(v<0.5){a=lo;b=mid;t=v/0.5;}else{a=mid;b=hi;t=(v-0.5)/0.5;}
+  return[Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)];
+}
+function paintSlice(cv,z,scale){
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const img=ctx.createImageData(W,H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let d=fbm3(x/W*scale,y/H*scale,z,5);
+    d=(d-0.2)*1.8+0.35; // 대비
+    const[r,g,b]=cloudColor(d);
+    const i=(y*W+x)*4;img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+/* ---- STEP1: z slice ---- */
+function drawZSlice(){
+  const z=+document.getElementById('s-z').value/100;
+  const sc=+document.getElementById('s-zscale').value;
+  document.getElementById('v-z').textContent=z.toFixed(2);
+  document.getElementById('v-zscale').textContent=sc;
+  paintSlice(document.getElementById('c-zslice'),z,sc);
+}
+/* ---- STEP2: bread loaf ---- */
+function drawLoaf(){
+  const n=+document.getElementById('s-nslice').value;
+  document.getElementById('v-nslice').textContent=n;
+  const strip=document.getElementById('slice-strip');
+  strip.innerHTML='';
+  for(let i=0;i<n;i++){
+    const wrap=document.createElement('div');wrap.className='slice-mini';
+    const mc=document.createElement('canvas');mc.width=64;mc.height=64;
+    paintSlice(mc,i*0.35,4);
+    wrap.appendChild(mc);
+    const s=document.createElement('span');s.textContent='조각 '+(i+1);
+    wrap.appendChild(s);strip.appendChild(wrap);
+  }
+}
+
+/* ============ STEP3: ray march intuition (2D cross-section) ============ */
+let marchPlaying=true,marchT=0;
+function densProfile(t){ // 0..1 along ray, returns cloud density
+  // 두 개의 뭉게 덩어리
+  const a=Math.exp(-Math.pow((t-0.42)/0.13,2));
+  const b=Math.exp(-Math.pow((t-0.68)/0.09,2))*0.8;
+  return Math.min(1,a+b);
+}
+function drawMarch(){
+  const steps=+document.getElementById('s-steps2d').value;
+  document.getElementById('v-steps2d').textContent=steps;
+  const cv=document.getElementById('c-march'),ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  // 배경 하늘
+  ctx.fillStyle='#0e1626';ctx.fillRect(0,0,W,H);
+  const rayY=H*0.5, x0=54, x1=W-70;
+  // 구름 단면(연속 짙기) 그리기
+  for(let px=x0;px<x1;px++){
+    const t=(px-x0)/(x1-x0);
+    const d=densProfile(t);
+    ctx.fillStyle='rgba(180,205,240,'+(d*0.55)+')';
+    const h=6+d*70;
+    ctx.fillRect(px,rayY-h/2,1,h);
+  }
+  // 눈
+  ctx.fillStyle='#f0b429';ctx.beginPath();ctx.arc(30,rayY,10,0,7);ctx.fill();
+  ctx.fillStyle='#231a03';ctx.beginPath();ctx.arc(33,rayY,4,0,7);ctx.fill();
+  // 광선 (현재 진행 위치까지)
+  const progressT = marchPlaying? (marchT%1) : 1;
+  const rayEnd = x0+(x1-x0)*progressT;
+  ctx.strokeStyle='rgba(240,180,41,.5)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(40,rayY);ctx.lineTo(rayEnd,rayY);ctx.stroke();
+  // 걸음(샘플 점)들과 누적
+  let acc=0;
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    const px=x0+(x1-x0)*t;
+    if(px>rayEnd+1) break;
+    const d=densProfile(t);
+    acc+=d*(1/steps)*2.2; acc=Math.min(1,acc);
+    // 샘플 점
+    ctx.fillStyle= d>0.05? 'rgba(255,213,114,.95)':'rgba(120,140,175,.7)';
+    ctx.beginPath();ctx.arc(px,rayY,d>0.05?3.2:2,0,7);ctx.fill();
+  }
+  // 누적 불투명도 막대
+  const barX=W-42,barY=30,barH=H-60,barW=18;
+  ctx.strokeStyle='#2b3752';ctx.lineWidth=1;ctx.strokeRect(barX,barY,barW,barH);
+  ctx.fillStyle='#f0b429';ctx.fillRect(barX,barY+barH*(1-acc),barW,barH*acc);
+  ctx.fillStyle='#9aa8c4';ctx.font='11px sans-serif';ctx.textAlign='center';
+  ctx.fillText('누적',barX+barW/2,barY-8);
+  ctx.fillText(Math.round(acc*100)+'%',barX+barW/2,barY+barH+16);
+  ctx.textAlign='left';
+  ctx.fillStyle='#6b7896';ctx.font='11px sans-serif';
+  ctx.fillText('눈',18,rayY+26);
+}
+function toggleMarch(){
+  marchPlaying=!marchPlaying;
+  document.getElementById('btn-march').classList.toggle('on',marchPlaying);
+}
+function loopMarch(){
+  if(marchPlaying){marchT+=0.006;drawMarch();}
+  requestAnimationFrame(loopMarch);
+}
+
+/* ============ STEP5: WebGL volumetric raymarching ============ */
+const frag=`
+precision highp float;
+uniform vec2 uRes; uniform float uTime;
+uniform float uYaw, uPitch, uCoverage, uDensity, uSoft, uWind, uWarp, uStretch, uWarmth;
+uniform vec3 uSun; uniform int uSteps, uWarpLevels, uHiShadow;
+
+float hash(vec3 p){
+  p=fract(p*0.3183099+0.1); p*=17.0;
+  return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
+}
+float vnoise(vec3 x){
+  vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i+vec3(0,0,0)),hash(i+vec3(1,0,0)),f.x),
+                 mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
+                 mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float fbm(vec3 p){
+  float v=0.0,a=0.5;
+  for(int i=0;i<6;i++){ v+=a*vnoise(p); p=p*2.02; a*=0.5; }
+  return v;
+}
+mat3 rotY(float a){float c=cos(a),s=sin(a);return mat3(c,0.0,s,0.0,1.0,0.0,-s,0.0,c);}
+mat3 rotX(float a){float c=cos(a),s=sin(a);return mat3(1.0,0.0,0.0,0.0,c,-s,0.0,s,c);}
+
+// 좌표를 밀 3D 변위 벡터: 하나의 fbm 구현을 서로 다른 오프셋으로 3번 호출
+vec3 warp(vec3 p){
+  return vec3(
+    fbm(p + vec3(0.0,0.0,0.0)),
+    fbm(p + vec3(5.2,1.3,2.8)),
+    fbm(p + vec3(1.7,9.2,4.1))
+  );
+}
+// 도메인 워핑이 적용된 노이즈 값 (uWarp=0이면 원래 모습 그대로)
+float shape(vec3 q){
+  if(uWarp>0.001){
+    vec3 w=warp(q);
+    if(uWarpLevels>=2){ w=warp(q + 4.0*w); }   // 두 겹 워핑: 더 유기적·비쌈
+    w.x*=(1.0+uStretch);                        // 수평으로 늘려 바람에 찢긴 결
+    w.z*=(1.0+uStretch);
+    q=q + uWarp*w;
+  }
+  return fbm(q);
+}
+float density(vec3 p){
+  float r=length(p);
+  float shell=smoothstep(1.35,0.55,r);
+  if(shell<=0.0) return 0.0;
+  vec3 q=p*2.1+vec3(uTime*uWind,0.0,uTime*uWind*0.5);
+  float n=shape(q);
+  float d=smoothstep(uCoverage,uCoverage+uSoft,n)*shell;
+  return d*uDensity;
+}
+// 그림자 광선용 저가 버전: 워핑 생략(실시간 성능 보호). 밑면 그림자는 대충 맞아도 티가 안 남
+float densityLight(vec3 p){
+  float r=length(p);
+  float shell=smoothstep(1.35,0.55,r);
+  if(shell<=0.0) return 0.0;
+  vec3 q=p*2.1+vec3(uTime*uWind,0.0,uTime*uWind*0.5);
+  float n=fbm(q);
+  float d=smoothstep(uCoverage,uCoverage+uSoft,n)*shell;
+  return d*uDensity;
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy/uRes)*2.0-1.0;
+  uv.x*=uRes.x/uRes.y;
+  vec3 ro=vec3(0.0,0.0,3.3);
+  vec3 rd=normalize(vec3(uv,-1.8));
+  mat3 rot=rotY(uYaw)*rotX(uPitch);
+  ro=rot*ro; rd=rot*rd;
+
+  vec3 sun=normalize(uSun);
+  vec3 warmCol=vec3(1.00,0.72,0.42);   // 노을빛
+  vec3 coolCol=vec3(0.98,0.98,1.00);   // 한낮의 흰 빛
+  vec3 sunCol=mix(coolCol,warmCol,uWarmth);
+  vec3 shadeCol=mix(vec3(0.30,0.37,0.52),vec3(0.42,0.34,0.46),uWarmth);
+  vec3 skyTop=vec3(0.09,0.13,0.22);
+  vec3 skyBot=mix(vec3(0.22,0.30,0.44),vec3(0.55,0.34,0.28),uWarmth*0.7);
+  vec3 bg=mix(skyBot,skyTop,clamp(uv.y*0.5+0.5,0.0,1.0));
+
+  float tmax=6.0;
+  float stepLen=tmax/float(uSteps);
+  float t=0.2;
+  vec3 col=vec3(0.0); float alpha=0.0;
+  for(int i=0;i<128;i++){
+    if(i>=uSteps) break;
+    if(alpha>0.98) break;
+    vec3 p=ro+rd*t;
+    float d=density(p);
+    if(d>0.001){
+      float ld=0.0; vec3 lp=p;
+      for(int j=0;j<6;j++){ lp+=sun*0.16;
+        if(uHiShadow==1){ ld+=density(lp); } else { ld+=densityLight(lp); } }
+      float shadow=exp(-ld*1.5);
+      vec3 lit=mix(shadeCol,sunCol,shadow);
+      float a=clamp(d*stepLen*3.2,0.0,1.0);
+      col+=(1.0-alpha)*a*lit;
+      alpha+=(1.0-alpha)*a;
+    }
+    t+=stepLen;
+  }
+  vec3 outc=bg*(1.0-alpha)+col;
+  outc=pow(outc,vec3(0.9)); // 살짝 톤업
+  gl_FragColor=vec4(outc,1.0);
+}
+`;
+const vert=`void main(){ gl_Position=vec4(position.xy,0.0,1.0); }`;
+
+let renderer,scene,cam,mat,mesh,glCanvas;
+let yaw=0.6,pitch=-0.25,animOn=true,lastT=0,fpsAcc=0,fpsN=0;
+let dragging=false,lastX=0,lastY=0,autoRot=true;
+let rafId=0,stillMode=false;
+
+function initGL(){
+  glCanvas=document.getElementById('gl3d');
+  try{
+    renderer=new THREE.WebGLRenderer({canvas:glCanvas,antialias:false});
+  }catch(e){ document.getElementById('glwarn').style.display='block'; return false; }
+  if(!renderer){ document.getElementById('glwarn').style.display='block'; return false; }
+  renderer.setPixelRatio(1);
+  scene=new THREE.Scene();
+  cam=new THREE.Camera();
+  const geo=new THREE.PlaneGeometry(2,2);
+  mat=new THREE.ShaderMaterial({
+    vertexShader:vert, fragmentShader:frag,
+    uniforms:{
+      uRes:{value:new THREE.Vector2(1,1)},
+      uTime:{value:0}, uYaw:{value:yaw}, uPitch:{value:pitch},
+      uCoverage:{value:0.5}, uDensity:{value:1.0}, uSoft:{value:0.2},
+      uWind:{value:0.06}, uSun:{value:new THREE.Vector3(1,0.6,0.4)}, uSteps:{value:48},
+      uWarp:{value:1.2}, uStretch:{value:0.0}, uWarpLevels:{value:1}, uHiShadow:{value:0}, uWarmth:{value:0.6}
+    }
+  });
+  mesh=new THREE.Mesh(geo,mat);scene.add(mesh);
+  resizeGL();
+  window.addEventListener('resize',resizeGL);
+  // drag
+  glCanvas.addEventListener('pointerdown',e=>{
+    if(stillMode){ resumeRealtime(); }
+    dragging=true;autoRot=false;lastX=e.clientX;lastY=e.clientY;
+    document.getElementById('drag-hint').classList.add('hide');});
+  window.addEventListener('pointerup',()=>dragging=false);
+  window.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    yaw+=(e.clientX-lastX)*0.008; pitch+=(e.clientY-lastY)*0.008;
+    pitch=Math.max(-1.3,Math.min(1.3,pitch));
+    lastX=e.clientX;lastY=e.clientY;
+  });
+  return true;
+}
+function resizeGL(){
+  if(!renderer)return;
+  const w=glCanvas.clientWidth, h=Math.round(w*10/16);
+  renderer.setSize(w,h,false);
+  mat.uniforms.uRes.value.set(w,h);
+}
+function updateGLControls(){
+  if(!mat)return;
+  const cov=+document.getElementById('s-cov').value/100;
+  const dens=+document.getElementById('s-dens').value/100;
+  const soft=+document.getElementById('s-soft').value/100;
+  const sunDeg=+document.getElementById('s-sun').value;
+  const steps=+document.getElementById('s-steps3d').value;
+  const warp=+document.getElementById('s-warp').value/10;    // 0~4
+  const stretch=+document.getElementById('s-stretch').value/10; // 0~2
+  document.getElementById('v-cov').textContent=Math.round(cov*100)+'%';
+  document.getElementById('v-dens').textContent=Math.round(dens*100)+'%';
+  document.getElementById('v-soft').textContent=soft.toFixed(2);
+  document.getElementById('v-sun').textContent=sunDeg+'°';
+  document.getElementById('v-steps3d').textContent=steps;
+  document.getElementById('v-warp').textContent=warp.toFixed(1);
+  document.getElementById('v-stretch').textContent=stretch.toFixed(1);
+  mat.uniforms.uCoverage.value=1.0-cov*0.8; // 커버리지↑ → 문턱↓ → 구름 많아짐
+  mat.uniforms.uDensity.value=dens;
+  mat.uniforms.uSoft.value=soft;
+  mat.uniforms.uSteps.value=steps;
+  mat.uniforms.uWarp.value=warp;
+  mat.uniforms.uStretch.value=stretch;
+  const sunAlt=+document.getElementById('s-sunalt').value/100;
+  const warmth=+document.getElementById('s-warmth').value/100;
+  document.getElementById('v-sunalt').textContent=Math.round(sunAlt*100)+'%';
+  document.getElementById('v-warmth').textContent=Math.round(warmth*100)+'%';
+  const a=sunDeg*Math.PI/180;
+  const sy=0.05+sunAlt*1.15;                    // 태양 높이: 낮으면 노을, 높으면 한낮
+  mat.uniforms.uSun.value.set(Math.cos(a),sy,Math.sin(a));
+  mat.uniforms.uWarmth.value=warmth;
+}
+function renderGL(now){
+  rafId=requestAnimationFrame(renderGL);
+  if(!renderer)return;
+  const dt=(now-lastT)/1000; lastT=now;
+  if(autoRot&&!dragging) yaw+=dt*0.15;
+  if(animOn) mat.uniforms.uTime.value+=dt;
+  mat.uniforms.uYaw.value=yaw; mat.uniforms.uPitch.value=pitch;
+  renderer.render(scene,cam);
+  // fps
+  fpsAcc+=dt;fpsN++;
+  if(fpsAcc>=0.5){document.getElementById('fps').textContent=Math.round(fpsN/fpsAcc)+' fps';fpsAcc=0;fpsN=0;}
+}
+function toggleAnim(){
+  animOn=!animOn;
+  document.getElementById('btn-anim').classList.toggle('on',animOn);
+}
+function toggleStill(){
+  if(stillMode){ resumeRealtime(); } else { renderStill(); }
+}
+function renderStill(){
+  if(!renderer)return;
+  stillMode=true;
+  cancelAnimationFrame(rafId);                       // 실시간 루프 정지
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); // 고해상도
+  resizeGL();
+  mat.uniforms.uWarpLevels.value=2;                  // 두 겹 워핑(여러 번 호출)
+  mat.uniforms.uHiShadow.value=1;                    // 그림자도 풀 품질
+  mat.uniforms.uSteps.value=112;                     // 걸음 수 최대치 근처
+  mat.uniforms.uYaw.value=yaw; mat.uniforms.uPitch.value=pitch;
+  renderer.render(scene,cam);                        // 딱 한 장 렌더
+  const b=document.getElementById('btn-still');
+  b.classList.add('on'); b.textContent='▶ 실시간으로';
+  document.getElementById('fps').textContent='정지 · 고품질';
+  document.getElementById('drag-hint').classList.add('hide');
+}
+function resumeRealtime(){
+  stillMode=false;
+  renderer.setPixelRatio(1);
+  resizeGL();
+  mat.uniforms.uWarpLevels.value=1;
+  mat.uniforms.uHiShadow.value=0;
+  updateGLControls();                                // 걸음 수 등 슬라이더 값 복원
+  const b=document.getElementById('btn-still');
+  b.classList.remove('on'); b.textContent='고품질 스틸 ◉';
+  lastT=performance.now();
+  rafId=requestAnimationFrame(renderGL);             // 루프 재시작
+}
+
+/* ============ 바인딩 & 초기화 ============ */
+['s-z','s-zscale'].forEach(id=>document.getElementById(id).addEventListener('input',drawZSlice));
+document.getElementById('s-nslice').addEventListener('input',drawLoaf);
+document.getElementById('s-steps2d').addEventListener('input',drawMarch);
+['s-cov','s-dens','s-soft','s-sun','s-steps3d','s-warp','s-stretch','s-sunalt','s-warmth'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(stillMode) resumeRealtime(); updateGLControls(); }));
+
+drawZSlice();
+drawLoaf();
+drawMarch();
+loopMarch();
+if(typeof THREE!=='undefined' && initGL()){
+  updateGLControls();
+  rafId=requestAnimationFrame(renderGL);
+}else if(typeof THREE==='undefined'){
+  document.getElementById('glwarn').style.display='block';
+  document.getElementById('glwarn').textContent='3D 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
+}
+
+/* AI 자연어→구름 루프는 js/api.js 로 분리됨
+   (fillExample, TYPE_KR, applyCloudParams, runAnalyze — updateGLControls/stillMode/resumeRealtime 전역 사용) */
+</script>
+</body>
+</html>
