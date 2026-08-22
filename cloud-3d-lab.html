@@ -632,6 +632,8 @@ float density(vec3 p){
   q.z/=(1.0+uStretch*1.2);
   float n=shape(q);
   float d=smoothstep(uCoverage,uCoverage+uSoft,n)*shell;
+  float cut=mix(0.30,0.05,clamp(uStretch*0.6,0.0,1.0)); // 저고도(뭉게)=옅은 haze 제거, 고고도(권운)=퍼짐 허용
+  d*=smoothstep(0.0,cut,d);
   return d*uDensity;
 }
 // 그림자 광선용 저가 버전: 워핑 생략(실시간 성능 보호). 밑면 그림자는 대충 맞아도 티가 안 남
@@ -645,6 +647,8 @@ float densityLight(vec3 p){
   q.z/=(1.0+uStretch*1.2);
   float n=fbm(q);
   float d=smoothstep(uCoverage,uCoverage+uSoft,n)*shell;
+  float cut=mix(0.30,0.05,clamp(uStretch*0.6,0.0,1.0));
+  d*=smoothstep(0.0,cut,d);
   return d*uDensity;
 }
 void main(){
