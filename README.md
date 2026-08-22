@@ -1,103 +1,118 @@
-# ☁️ Cumulus Atelier
+# ☁️ 하늘 실험실 (Sky Atelier)
 
-> 하늘 현상을 컴퓨터 그래픽스로 **직접 만지며 배우는** 인터랙티브 학습 사이트.
+> 하늘이 컴퓨터 그래픽스로 **어떻게 만들어지는지** 직접 만지며 배우는 인터랙티브 학습 사이트.
 > 절차적 노이즈(Perlin / FBM / Worley)와 레이마칭으로 실시간 구름을 생성하고,
-> AI가 사진·문장을 분석해 **재현 파라미터**를 추천한다.
+> 문장을 적으면 **AI가 구름 유형을 분석해 재현 파라미터를 추천**한다.
 
-<!-- 명칭은 여기 한 줄만 바꾸면 됨: Cumulus / Cirrus / Stratus / Nimbus + Atelier -->
+**배포 URL:** https://cloud-maker-myzs.vercel.app
 
 ---
 
 ## 📖 서비스 소개
-<!-- 완성 시 채움 -->
-- **목적**: (예) 수학을 몰라도 슬라이더로 절차적 구름 생성 원리를 체감하는 학습·평가 사이트
-- **타겟 사용자**: 컴퓨터 그래픽스·하늘 현상에 관심 있는 일반인 및 학습자
-- **핵심 가치**: 설명 → 인터랙티브 데모 → 확인 문제 → AI 재현, 한 흐름으로 학습
 
-## 🗂 페이지 구성 (3섹션 이상 · 네비게이션 이동)
-| 페이지 | 내용 | 상태 |
+- **목적:** 수학 공식을 몰라도 슬라이더로 절차적 구름 생성 원리(노이즈 → FBM → 레이마칭)를 체감하고, 확인 문제로 점검하는 학습·평가 사이트.
+- **타겟 사용자:** 컴퓨터 그래픽스·하늘 현상에 관심 있는 일반인 및 학습자.
+- **핵심 흐름:** 개념 설명 → 인터랙티브 데모 → AI 생성 → 확인 문제.
+
+### 🌅 시간대 컨셉
+네 페이지가 **하루의 흐름**으로 이어진다. 사이트를 훑는 여정이 곧 하루가 흘러가는 여정이 되도록 팔레트를 시간대별로 나눴다.
+
+| 페이지 | 시간대 | 팔레트 |
 |---|---|---|
-| `index.html` (홈) | 소개 + 전체 네비게이션 | ⬜ |
-| `cloud-2d.html` | 2D 노이즈 랩 (Perlin → FBM → Worley → 합성) | ✅ 원본 존재 |
-| `cloud-3d.html` | 3D 볼류메트릭 랩 (레이마칭 + 빛 투과) | ✅ 원본 존재 |
-| `quiz.html` | 확인 문제 (학습·평가 정체성) | ⬜ |
-| `ai.html` | AI 분석기 (사진 / 문장 → 재현 파라미터) | ⬜ |
+| 홈 (허브) | 아침 | 밝은 하늘색 |
+| 2D 노이즈 | 정오 | 채도 높은 파랑 |
+| 3D 구름·AI | 노을 | 자두빛 + 코랄 |
+| 확인 문제 | 밤 | 밤하늘 + 골드 |
 
-## 🤖 AI 기능 (입력 → 출력 → 실패 처리)
-### A. 하늘 사진 분석기
-- **입력**: 하늘 사진 (이미지 업로드)
-- **출력**: 구름 유형 + 추천 슬라이더 값(JSON) → 3D 랩이 그 값으로 재현
-- **실패 처리**: 빈 입력 / 하늘이 아닌 사진 / API 오류(4xx·5xx) / 타임아웃 안내
+## 🗂 페이지 구성 (4페이지 · 상단 네비게이션으로 이동)
 
-### B. 자연어 → 파라미터
-- **입력**: 텍스트 (예: "노을 지는 저녁의 뭉게구름")
-- **출력**: 슬라이더 값 세트(JSON) → 즉시 렌더
-- **실패 처리**: A와 동일 파이프라인 공유
+| 파일 | 내용 |
+|---|---|
+| `index.html` | 홈 허브. "하루의 여정" 태양 궤도로 각 페이지 진입 |
+| `cloud-noise-lab.html` | 2D 노이즈 랩 (Perlin → FBM → Worley → 합성, 슬라이더 체험) |
+| `cloud-3d-lab.html` | 3D 볼류메트릭 랩 (레이마칭 + 도메인 워핑) + **AI 구름 생성** |
+| `quiz.html` | 확인 문제 5문항 (보기 순서 무작위, 즉시 채점·해설) |
 
-> A와 B는 **입력 형태만 다르고 출력(구조화 JSON)이 같아** 백엔드 함수를 공유한다.
+## 🤖 AI 기능 — 자연어 → 구름 파라미터 (입력 → 출력 → 실패 처리)
+
+3D 페이지의 "AI로 구름 부르기"에 하늘 풍경을 문장으로 적으면:
+
+- **입력:** 텍스트 (예: `노을 지는 저녁의 뭉게구름`)
+- **처리:** `POST /api/analyze` → 서버리스 함수가 환경변수의 API 키로 Claude 호출
+- **출력:** 구름 유형 + 슬라이더 값 세트(JSON) → 각 슬라이더에 매핑 → 실시간 3D 구름이 즉시 바뀜
+- **실패 처리 4종:**
+  1. 빈 입력 → 안내
+  2. 타임아웃(12초, AbortController) → 안내
+  3. 서버 상태코드(400 사용자 오류 / 5xx 서버·AI 오류)별 안내
+  4. 서버 연결 실패 → 안내
+
+**출력 스키마(10개 필드):** `cloudType`, `coverage`, `density`, `softness`, `altitude`, `turbulence`, `sunAzimuth`, `sunAltitude`, `warmth`, `explanation`. 서버가 범위를 검증·보정(`sanitize`)해 프론트는 항상 안전한 값만 받는다.
 
 ## 🛠 기술 스택
-- **프론트엔드**: 순수 HTML / CSS / JavaScript (ES Modules), WebGL, three.js r128 (CDN)
-- **백엔드**: Vercel Serverless Functions (Python, `api/`)
-- **AI API**: (Anthropic Claude / OpenAI 중 확정 후 기입)
-- **배포**: GitHub + Vercel
+
+- **프론트엔드:** 순수 HTML / CSS / JavaScript (프레임워크 없음), WebGL, three.js r128 (CDN)
+- **백엔드:** Vercel Serverless Functions (Python, `api/`)
+- **AI:** Anthropic Claude API (`claude-haiku-4-5`)
+- **배포:** GitHub + Vercel
 
 ## 📁 프로젝트 구조
+
 ```
 /
-├── index.html
-├── cloud-2d.html
-├── cloud-3d.html
-├── quiz.html
-├── ai.html
-├── css/
-│   ├── base.css          # 공유 토큰·타이포·컴포넌트
-│   └── themes.css         # 섹션별 테마 변수 오버라이드
+├── index.html              # 홈 허브
+├── cloud-noise-lab.html    # 2D 노이즈 랩
+├── cloud-3d-lab.html       # 3D 구름 랩 + AI
+├── quiz.html               # 확인 문제
 ├── js/
-│   ├── noise.js           # Perlin / FBM / Worley
-│   ├── raymarch.js        # 셰이더·렌더 코어
-│   ├── ui.js              # 슬라이더 바인딩·상태
-│   └── api.js             # 서버리스 fetch 호출
+│   ├── core/
+│   │   └── noise.js         # 공용 노이즈 원시함수 (순수 함수)
+│   └── api.js               # AI 루프 (fetch → 슬라이더 매핑)
 ├── api/
-│   └── analyze.py         # AI 중계 서버리스 함수
-├── requirements.txt
-├── .gitignore             # .env 반드시 포함
-└── README.md
+│   └── analyze.py           # AI 중계 서버리스 함수 (Python)
+├── requirements.txt         # anthropic
+├── vercel.json              # 정적 + 파이썬 함수 라우팅
+├── package.json
+├── .python-version          # 3.12 (배포 파이썬 버전 고정)
+├── .gitignore               # .env 등 제외
+├── README.md
+└── ARCHITECTURE.md          # JS 모듈화·최적화 설계 노트
 ```
 
-## 🚀 실행 방법 (로컬)
-<!-- 개발 진행하며 정확히 채움 -->
+## 🚀 로컬 실행
+
+> 파이썬 함수를 로컬에서 돌리려면 **파이썬 3.12+** 와 **Node 20+** 가 필요하다.
+
 ```bash
-npm i -g vercel      # Vercel CLI
-vercel dev           # 로컬에서 프론트 + api/ 함께 실행
+npm i -g vercel        # Vercel CLI
+vercel dev             # 프론트 + api/ 함께 실행
 # → http://localhost:3000
 ```
 
+로컬에서 AI 기능을 쓰려면 프로젝트 루트에 `.env` 를 만들고 키를 넣는다(아래 참고). `.env` 는 `.gitignore` 로 제외되어 커밋되지 않는다.
+
 ## 🔑 환경 변수
+
 | 변수명 | 설명 |
 |---|---|
-| `ANTHROPIC_API_KEY` | AI API 인증 키 (코드·README·스크린샷에 **절대 노출 금지**) |
+| `ANTHROPIC_API_KEY` | Claude API 인증 키. 코드·저장소·스크린샷에 **절대 노출 금지** |
 
-- **로컬**: 루트에 `.env` 파일 생성 후 키 기입 → `.gitignore`에 `.env` 포함 필수
-- **배포**: Vercel 대시보드 → Project → Settings → Environment Variables 에 등록
-- 키 유출 의심 시: 즉시 폐기·재발급하고 노출된 커밋 이력 정리
+- **로컬:** 루트 `.env` 에 `ANTHROPIC_API_KEY=...` 한 줄
+- **배포:** Vercel → Project → Settings → Environment Variables 에 등록 후 재배포
+- 키는 프론트엔드에 두지 않고 **서버리스 함수에서만** 환경변수로 읽는다. 이것이 `api/analyze.py` 가 존재하는 이유다.
+- 키 유출이 의심되면 즉시 콘솔에서 폐기·재발급한다.
 
 ## ☁️ 배포
-- GitHub 저장소를 Vercel에 연동 → push 시 자동 배포
-- **배포 URL**: (배포 후 기입)
 
-## 📸 증빙 스크린샷
-<!-- 완성 후 첨부 -->
-- 데스크톱 / 모바일 / AI 기능 동작 장면
-- AI 코딩 도구 사용 로그
+- GitHub 저장소를 Vercel에 연동 → push 시 자동 배포.
+- `vercel.json` 이 자동 감지를 끄고 **정적 파일 서빙 + `/api/analyze` 파이썬 함수**를 명시한다.
+- `.python-version` 으로 배포 파이썬을 3.12로 고정한다.
 
----
-<!-- 제출 체크리스트
-[ ] 3섹션 이상 + 네비게이션
-[ ] 반응형 (모바일 확인)
-[ ] AI API 기능 1개 이상 (입력→출력)
-[ ] 실패 처리 1개 이상
-[ ] api/ Python 서버리스
-[ ] 환경변수로 키 관리
-[ ] 배포 URL 재현 가능
--->
+## 🔭 추후 확장
+
+- **하늘 사진 분석기(기능 A):** 사진 업로드 → 비전 모델이 유형·파라미터 추정. 텍스트 입력(기능 B)과 백엔드를 공유하도록 설계됨.
+- **사실적 구름 패턴:** 층적운의 규칙적 이랑(파상운) 등은 방향성 주기 함수 + 노이즈 조합이 필요. 현재는 절차적 근사에 집중.
+- **성능:** 화면 밖 캔버스 지연 초기화(IntersectionObserver)로 부하 감소 — `ARCHITECTURE.md` 참고.
+
+## 📝 구현 노트
+
+JS 모듈화·성능 최적화(순수 함수 분리, 상태-렌더 분리, render-on-demand 등) 상세는 [`ARCHITECTURE.md`](./ARCHITECTURE.md) 참고.
