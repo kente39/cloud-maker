@@ -64,8 +64,14 @@ async function runAnalyze(){
   // 실패 처리 ①: 빈 입력 (프론트 1차 검증)
   if(!text){ status.className='ai-status error'; status.textContent='구름 설명을 입력해주세요.'; return; }
 
+  // 중복 전송 방지: 이미 요청 중이면 무시(Enter 연타 대비)
+  const btn=document.getElementById('ai-go');
+  if(btn && btn.disabled) return;
+
   status.className='ai-status loading';
   status.textContent='AI가 구름 분위기를 분석하고 있어요…';
+  const label=btn?btn.textContent:'';
+  if(btn){ btn.disabled=true; btn.textContent='생성 중…'; }   // 요청 잠금
 
   // 실패 처리 ②: 타임아웃 (서버리스 지연 대비, 12초)
   const ctrl=new AbortController();
@@ -107,5 +113,8 @@ async function runAnalyze(){
       status.className='ai-status error';
       status.textContent='AI 서버에 연결할 수 없어요. (로컬은 vercel dev 로 실행해야 /api 가 동작합니다)';
     }
+  }finally{
+    clearTimeout(timer);
+    if(btn){ btn.disabled=false; btn.textContent=label; }   // 요청 잠금 해제
   }
 }

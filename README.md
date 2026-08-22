@@ -5,6 +5,7 @@
 > 문장을 적으면 **AI가 구름 유형을 분석해 재현 파라미터를 추천**한다.
 
 **배포 URL:** https://cloud-maker-myzs.vercel.app
+**저장소:** https://github.com/kente39/cloud-maker
 
 ---
 
@@ -47,6 +48,19 @@
   4. 서버 연결 실패 → 안내
 
 **출력 스키마(10개 필드):** `cloudType`, `coverage`, `density`, `softness`, `altitude`, `turbulence`, `sunAzimuth`, `sunAltitude`, `warmth`, `explanation`. 서버가 범위를 검증·보정(`sanitize`)해 프론트는 항상 안전한 값만 받는다.
+
+| 필드 | 타입 | 범위 | 의미 |
+|---|---|---|---|
+| `cloudType` | string | clear·cirrus·stratus·altostratus·cumulus·nimbostratus·cumulonimbus | 구름 유형(표시 라벨) |
+| `coverage` | number | 0.0 ~ 1.0 | 하늘을 덮는 정도 |
+| `density` | number | 0.0 ~ 1.0 | 짙기(불투명도) |
+| `softness` | number | 0.0 ~ 1.0 | 가장자리 부드러움 |
+| `altitude` | number | 0.0 ~ 1.0 | 구름 높이(결의 굵기·늘어짐) |
+| `turbulence` | number | 0.0 ~ 1.0 | 결의 뒤엉킴(도메인 워핑 세기) |
+| `sunAzimuth` | number | 0 ~ 360 | 태양 방위각(도) |
+| `sunAltitude` | number | 0.0 ~ 1.0 | 태양 높이 |
+| `warmth` | number | 0.0 ~ 1.0 | 빛의 따뜻함 |
+| `explanation` | string | — | 한국어 한 문장 설명 |
 
 ## 🛠 기술 스택
 
@@ -130,6 +144,23 @@ vercel dev             # 프론트 + api/ 함께 실행
 
 ### 저장소 구조
 ![GitHub 폴더 구조](screenshots/github_structure.png)
+
+## ⚡ 응답 지연 개선 전략 (성능·비용)
+
+AI API 호출은 네트워크·모델 추론 시간 때문에 지연이 생길 수 있다. 이를 줄이기 위한 전략을 **이미 적용한 것**과 **추후 도입 가능한 것**으로 나눠 정리한다.
+
+### 이미 적용됨
+- **경량 모델 선택:** 이 작업은 "문장 → 파라미터"라는 단순 추출이라, 가장 빠르고 저렴한 등급인 `claude-haiku-4-5` 를 사용한다(상위 모델 대비 응답이 빠름).
+- **출력 토큰 제한:** `max_tokens` 를 작게(=JSON 한 덩어리) 잡아 생성 시간을 줄인다.
+- **입력 경량화:** 이미지 대신 텍스트 입력을 채택해 업로드·전처리 지연을 없앤다. 입력은 500자로 컷오프해 과도한 프롬프트를 방지한다.
+- **프론트 타임아웃:** `AbortController` 로 12초 초과 시 사용자에게 즉시 안내(무한 대기 방지).
+
+### 추후 도입 가능
+- **프론트 캐시:** 동일 입력 문장 → 결과를 메모리(또는 localStorage)에 캐싱해 재요청 시 즉시 응답. 예시 칩처럼 반복되는 입력에 효과적.
+- **서버 캐시:** 서버리스 함수 앞단에 입력 해시 기반 캐시(예: KV 스토어)를 두어 동일 요청의 모델 호출 자체를 생략.
+- **모델 경량화 옵션:** 품질보다 속도가 중요할 때 더 작은 모델로 스위치하는 설정 노출.
+- **응답 요약/스트리밍:** 필요한 필드만 반환하도록 스키마를 더 압축하거나, 스트리밍으로 첫 응답 체감 속도를 높임.
+- **요청 잠금:** 요청 중 버튼 비활성화(중복 호출 방지)로 불필요한 지연·비용 제거.
 
 ## 🔭 추후 확장
 
