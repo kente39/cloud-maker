@@ -42,6 +42,7 @@
     text-decoration:none;transition:.15s}
   .topnav .navlinks a:hover{background:rgba(255,255,255,.75);color:var(--ink)}
   .topnav .navlinks a.active{background:var(--accent);color:#fff}
+  .kw{color:var(--accent);font-weight:600}   /* 핵심어 강조 */
 
   /* HERO */
   header.hero{
@@ -196,7 +197,7 @@
   <section class="step">
     <div class="step-num">시작점</div>
     <h2>왜 그냥 난수로는 안 될까?</h2>
-    <p class="lead">각 픽셀에 완전히 무작위한 밝기를 넣으면 이렇게 됩니다. TV 지지직 화면 같죠. 구름의 핵심은 "가까운 곳끼리는 비슷해야 한다"는 부드러움인데, 순수 난수엔 그게 없습니다.</p>
+    <p class="lead">각 픽셀에 완전히 무작위한 밝기를 넣으면 이렇게 됩니다. TV 지지직 화면 같죠. 구름의 핵심은 "가까운 곳끼리는 비슷해야 한다"는 <span class="kw">부드러움</span>인데, <span class="kw">순수 난수</span>엔 그게 없습니다.</p>
     <div class="demo">
       <div class="controls">
         <h3>순수 난수</h3>
@@ -220,7 +221,7 @@
   <section class="step">
     <div class="step-num">알고리즘 1</div>
     <h2>Perlin / Simplex 노이즈 — 부드러움의 씨앗</h2>
-    <p class="lead">듬성듬성한 격자의 꼭짓점에만 무작위 방향(그래디언트)을 정해두고, 그 사이는 부드럽게 이어 채웁니다. 그래서 자글자글하지 않고 뭉실뭉실한 얼룩이 생겨요.</p>
+    <p class="lead">듬성듬성한 격자의 꼭짓점에만 무작위 방향(<span class="kw">그래디언트</span>)을 정해두고, 그 사이는 부드럽게 이어 채웁니다. 그래서 자글자글하지 않고 <span class="kw">뭉실뭉실한 얼룩</span>이 생겨요.</p>
     <div class="analogy">
       <b>비유:</b> 넓은 방에 몇 명만 서서 각자 다른 방향을 가리키고 있어요. 그 사이를 걷는 사람은 "가까운 사람들이 가리키는 방향을 부드럽게 섞은" 방향을 느낍니다. 격자가 촘촘할수록(주파수↑) 얼룩이 작아지고, 성길수록 얼룩이 커집니다.
     </div>
@@ -258,7 +259,7 @@
   <section class="step">
     <div class="step-num">알고리즘 2</div>
     <h2>FBM — 얼룩 위에 얼룩을 쌓다</h2>
-    <p class="lead">Perlin 한 겹은 밋밋합니다. 그래서 큰 얼룩, 그 위에 절반 크기 얼룩, 또 그 절반… 이렇게 여러 겹(옥타브)을 점점 흐리게 겹칩니다. 산맥에 큰 능선과 잔주름이 함께 있는 것처럼요.</p>
+    <p class="lead">Perlin 한 겹은 밋밋합니다. 그래서 큰 얼룩, 그 위에 절반 크기 얼룩, 또 그 절반… 이렇게 <span class="kw">여러 겹(옥타브)</span>을 점점 흐리게 겹칩니다. 산맥에 큰 능선과 잔주름이 함께 있는 것처럼요.</p>
     <div class="analogy">
       <b>비유:</b> 큰 붓으로 형태를 잡고, 중간 붓으로 굴곡을 넣고, 가는 붓으로 잔털을 그리는 것. 겹칠 때마다 크기는 <b>2배 촘촘</b>해지고 세기는 <b>절반</b>으로 줄어듭니다. 이 겹의 개수가 바로 "품질(low/high)" 슬라이더의 정체예요.
     </div>
@@ -298,7 +299,7 @@
   <section class="step">
     <div class="step-num">알고리즘 3</div>
     <h2>Worley / Voronoi — 뭉게뭉게 덩어리</h2>
-    <p class="lead">공간에 점을 몇 개 뿌리고, 각 위치에서 "가장 가까운 점까지의 거리"를 밝기로 씁니다. 그러면 세포처럼 볼록볼록한 덩어리 패턴이 나와요. 뭉게구름(적운)의 몽글한 실루엣이 여기서 나옵니다.</p>
+    <p class="lead">공간에 점을 몇 개 뿌리고, 각 위치에서 <span class="kw">"가장 가까운 점까지의 거리"</span>를 밝기로 씁니다. 그러면 세포처럼 볼록볼록한 <span class="kw">덩어리 패턴</span>이 나와요. 뭉게구름(적운)의 몽글한 실루엣이 여기서 나옵니다.</p>
     <div class="analogy">
       <b>비유:</b> 하늘에 씨앗 몇 개를 뿌렸다고 상상하세요. 각 지점에서 "제일 가까운 씨앗이 얼마나 멀리 있나"를 색으로 칠하면, 씨앗 주변은 밝고 경계는 어두운 몽글몽글한 덩어리가 됩니다.
     </div>
@@ -334,7 +335,7 @@
   <section class="step">
     <div class="step-num">알고리즘 4</div>
     <h2>셀룰러 오토마타 — 시간에 따라 자라는 구름</h2>
-    <p class="lead">격자의 각 칸이 "이웃 칸의 상태"를 보고 매 순간 자기 상태를 바꿉니다. 간단한 규칙만으로 구름이 생겨나고, 자라고, 흩어지는 움직임이 만들어져요. 요구했던 "시간 설정"의 뿌리입니다.</p>
+    <p class="lead">격자의 각 칸이 <span class="kw">"이웃 칸의 상태"</span>를 보고 매 순간 자기 상태를 바꿉니다. 간단한 규칙만으로 구름이 생겨나고, 자라고, 흩어지는 움직임이 만들어져요. 요구했던 <span class="kw">"시간 설정"</span>의 뿌리입니다.</p>
     <div class="analogy">
       <b>비유:</b> 옆 칸에 수증기가 충분하면 나도 구름이 되고, 주변이 텅 비면 나도 흩어진다 — 이 단순한 이웃 규칙을 모든 칸이 동시에 반복하면, 누가 지휘하지 않아도 구름 덩어리가 살아 움직입니다.
     </div>

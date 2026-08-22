@@ -36,8 +36,8 @@ const TYPE_KR={clear:'맑음',cirrus:'권운',stratus:'층운',altostratus:'고�
  * 부작용: 슬라이더 value 변경 + uniform 갱신(화면이 바뀐다). */
 function applyCloudParams(p){
   const setV=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
-  setV('s-cov',    Math.round(20 + p.coverage*55));
-  setV('s-dens',   Math.round(30 + p.density*150));
+  setV('s-cov',    Math.round(32 + p.coverage*43));  // 하한↑: 저커버리지도 보이게
+  setV('s-dens',   Math.round(55 + p.density*125));   // 하한↑: 옅은 구름도 존재감
   setV('s-soft',   Math.round(5  + p.softness*45));
   setV('s-sun',    Math.round(p.sunAzimuth/5)*5);
   setV('s-warp',   Math.round(p.turbulence*40));    // → uWarp (워핑 세기)

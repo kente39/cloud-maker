@@ -107,6 +107,30 @@ vercel dev             # 프론트 + api/ 함께 실행
 - `vercel.json` 이 자동 감지를 끄고 **정적 파일 서빙 + `/api/analyze` 파이썬 함수**를 명시한다.
 - `.python-version` 으로 배포 파이썬을 3.12로 고정한다.
 
+## 📸 스크린샷
+
+### 데스크톱
+| 홈 | 2D 노이즈 | 3D 구름 |
+|---|---|---|
+| ![홈](screenshots/01_home.png) | ![2D](screenshots/02_2d.png) | ![3D](screenshots/03_3d.png) |
+
+**AI 생성 (문장 → 구름)**
+| 예시 1 | 예시 2 |
+|---|---|
+| ![AI 예시1](screenshots/04_ai_1.png) | ![AI 예시2](screenshots/04_ai_2.png) |
+
+| 확인 문제 | 실패 처리 |
+|---|---|
+| ![퀴즈](screenshots/05_quiz.png) | ![실패 처리](screenshots/06_fail.png) |
+
+### 모바일 (반응형)
+| 홈 | 3D·AI | 확인 문제 |
+|---|---|---|
+| ![모바일 홈](screenshots/mobile_home.png) | ![모바일 3D](screenshots/mobile_3d.png) | ![모바일 퀴즈](screenshots/mobile_quiz.png) |
+
+### 저장소 구조
+![GitHub 폴더 구조](screenshots/github_structure.png)
+
 ## 🔭 추후 확장
 
 - **하늘 사진 분석기(기능 A):** 사진 업로드 → 비전 모델이 유형·파라미터 추정. 텍스트 입력(기능 B)과 백엔드를 공유하도록 설계됨.

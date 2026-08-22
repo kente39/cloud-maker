@@ -66,6 +66,7 @@
   .analogy b{color:var(--gold-soft)}
 
   .demo{display:grid;grid-template-columns:1fr;gap:24px;margin-top:28px}
+  .demo>*{min-width:0}   /* 그리드 자식이 줄어들 수 있게 → 모바일 가로 오버플로 방지 */
   @media(min-width:780px){.demo{grid-template-columns:300px 1fr;align-items:start}}
 
   .controls{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
