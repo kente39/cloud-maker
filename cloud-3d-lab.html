@@ -756,7 +756,7 @@ function updateGLControls(){
   document.getElementById('v-steps3d').textContent=steps;
   document.getElementById('v-warp').textContent=warp.toFixed(1);
   document.getElementById('v-stretch').textContent=stretch.toFixed(1);
-  mat.uniforms.uCoverage.value=1.0-cov*0.8; // 커버리지↑ → 문턱↓ → 구름 많아짐
+  mat.uniforms.uCoverage.value=0.76-cov*0.55; // 커버리지↑ → 문턱↓ → 구름 많아짐(완만하게)
   mat.uniforms.uDensity.value=dens;
   mat.uniforms.uSoft.value=soft;
   mat.uniforms.uSteps.value=steps;
