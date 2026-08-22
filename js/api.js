@@ -80,7 +80,11 @@ async function runAnalyze(){
     clearTimeout(timer);
     // 실패 처리 ③: 서버가 알려준 상태코드별 안내
     if(res.status===400){ status.className='ai-status error'; status.textContent='구름 설명을 입력해주세요.'; return; }
-    if(!res.ok){ status.className='ai-status error'; status.textContent='분석에 실패했어요. 잠시 후 다시 시도해주세요.'; return; }
+    if(!res.ok){
+      let msg='분석에 실패했어요. 잠시 후 다시 시도해주세요.';
+      try{ const e=await res.json(); if(e&&e.detail) msg='분석 실패: '+e.detail; }catch(_){}
+      status.className='ai-status error'; status.textContent=msg; return;
+    }
 
     const p=await res.json();
     applyCloudParams(p);

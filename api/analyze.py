@@ -12,6 +12,7 @@
 from http.server import BaseHTTPRequestHandler
 import json
 import os
+import sys
 
 import anthropic
 
@@ -155,6 +156,14 @@ class handler(BaseHTTPRequestHandler):
             # 6) 검증·보정 후 성공 응답
             self._send(200, sanitize(parsed))
 
-        except Exception:
-            # 어떤 예외든 500으로 감싸 프론트가 안내 메시지를 띄우게 한다
+        except anthropic.APIError as e:
+            # Anthropic이 돌려준 실제 오류를 로그(Vercel Functions 로그)와 응답에 남긴다.
+            # 예: 크레딧 부족, 모델 접근 불가 등 — 진짜 원인을 바로 알 수 있게.
+            detail = getattr(e, "message", None) or str(e)
+            print(f"[anthropic error] {detail}", file=sys.stderr)
+            self._send(502, {"error": "ai_api_error", "detail": str(detail)[:300]})
+            return
+        except Exception as e:
+            # 그 외 예외도 원인을 로그에 남기고 500 반환
+            print(f"[server error] {repr(e)}", file=sys.stderr)
             self._send(500, {"error": "server_error"})

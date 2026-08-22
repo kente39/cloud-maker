@@ -6,18 +6,18 @@
 <title>2D → 3D 구름 실험실</title>
 <style>
   :root{
-    --bg:#0f1420;
-    --bg-soft:#161d2e;
-    --panel:#1b2437;
-    --panel-2:#212c42;
-    --ink:#eef2fb;
-    --ink-soft:#9aa8c4;
-    --ink-dim:#6b7896;
-    --line:#2b3752;
-    --gold:#f0b429;
-    --gold-soft:#ffd572;
-    --sky:#5b8fd6;
-    --violet:#8b7fe8;
+    --bg:#241733;
+    --bg-soft:#2e1e3e;
+    --panel:#34223f;
+    --panel-2:#3d2949;
+    --ink:#f6ecf2;
+    --ink-soft:#c9abc0;
+    --ink-dim:#9a7f92;
+    --line:#48304c;
+    --gold:#ee7b4d;
+    --gold-soft:#f6a877;
+    --sky:#6d76c4;
+    --violet:#a173c9;
     --teal:#43c6b8;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -110,11 +110,11 @@
   #gl3d{width:100%;height:auto;aspect-ratio:16/10;border-radius:9px;cursor:grab;background:#0a0e17}
   #gl3d:active{cursor:grabbing}
   .drag-hint{position:absolute;top:12px;left:12px;font-size:12px;color:var(--ink);
-    background:rgba(15,20,32,.72);padding:5px 11px;border-radius:20px;pointer-events:none;
+    background:rgba(36,23,51,.72);padding:5px 11px;border-radius:20px;pointer-events:none;
     border:1px solid var(--line);transition:opacity .5s}
   .drag-hint.hide{opacity:0}
   .fps{position:absolute;bottom:12px;right:12px;font-size:11px;color:var(--ink-dim);
-    background:rgba(15,20,32,.6);padding:3px 8px;border-radius:14px;font-variant-numeric:tabular-nums}
+    background:rgba(36,23,51,.6);padding:3px 8px;border-radius:14px;font-variant-numeric:tabular-nums}
 
   .btn{font-size:13px;font-weight:600;padding:9px 15px;border-radius:22px;border:1.5px solid var(--line);
     background:var(--panel-2);color:var(--ink-soft);cursor:pointer;transition:all .15s;user-select:none}
@@ -164,6 +164,15 @@
 </style>
 </head>
 <body>
+<nav style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 24px;position:sticky;top:0;z-index:30;background:rgba(36,23,51,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)">
+  <a href="index.html" style="font-size:16px;font-weight:700;color:var(--ink);text-decoration:none">☁ 하늘 실험실</a>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <a href="index.html" style="font-size:14px;color:var(--ink-soft);padding:6px 13px;border-radius:20px;text-decoration:none">홈</a>
+    <a href="cloud-noise-lab.html" style="font-size:14px;color:var(--ink-soft);padding:6px 13px;border-radius:20px;text-decoration:none">2D 노이즈</a>
+    <a href="cloud-3d-lab.html" style="font-size:14px;color:#231a03;background:var(--gold);padding:6px 13px;border-radius:20px;text-decoration:none">3D 구름·AI</a>
+    <a href="quiz.html" style="font-size:14px;color:var(--ink-soft);padding:6px 13px;border-radius:20px;text-decoration:none">확인문제</a>
+  </div>
+</nav>
 
 <header class="hero">
   <div class="eyebrow">2D → 3D 구름 실험실</div>
@@ -320,13 +329,13 @@
           <div class="hint">밝은 면과 그림자 면이 갈립니다. 역광에선 은빛 테두리가 생겨요.</div>
         </div>
         <div class="ctrl">
-          <label>태양 고도 <span class="val" id="v-sunalt">60%</span></label>
-          <input type="range" id="s-sunalt" min="0" max="100" step="1" value="60">
+          <label>태양 고도 <span class="val" id="v-sunalt">22%</span></label>
+          <input type="range" id="s-sunalt" min="0" max="100" step="1" value="22">
           <div class="hint">낮으면 노을처럼 옆에서, 높으면 한낮처럼 위에서 비칩니다.</div>
         </div>
         <div class="ctrl">
-          <label>빛 따뜻함 <span class="val" id="v-warmth">60%</span></label>
-          <input type="range" id="s-warmth" min="0" max="100" step="1" value="60">
+          <label>빛 따뜻함 <span class="val" id="v-warmth">85%</span></label>
+          <input type="range" id="s-warmth" min="0" max="100" step="1" value="85">
           <div class="hint">높이면 노을빛, 낮추면 한낮의 차갑고 흰 빛.</div>
         </div>
         <div class="ctrl">
@@ -505,7 +514,7 @@ function drawMarch(){
     ctx.fillRect(px,rayY-h/2,1,h);
   }
   // 눈
-  ctx.fillStyle='#f0b429';ctx.beginPath();ctx.arc(30,rayY,10,0,7);ctx.fill();
+  ctx.fillStyle='#ee7b4d';ctx.beginPath();ctx.arc(30,rayY,10,0,7);ctx.fill();
   ctx.fillStyle='#231a03';ctx.beginPath();ctx.arc(33,rayY,4,0,7);ctx.fill();
   // 광선 (현재 진행 위치까지)
   const progressT = marchPlaying? (marchT%1) : 1;
@@ -527,7 +536,7 @@ function drawMarch(){
   // 누적 불투명도 막대
   const barX=W-42,barY=30,barH=H-60,barW=18;
   ctx.strokeStyle='#2b3752';ctx.lineWidth=1;ctx.strokeRect(barX,barY,barW,barH);
-  ctx.fillStyle='#f0b429';ctx.fillRect(barX,barY+barH*(1-acc),barW,barH*acc);
+  ctx.fillStyle='#ee7b4d';ctx.fillRect(barX,barY+barH*(1-acc),barW,barH*acc);
   ctx.fillStyle='#9aa8c4';ctx.font='11px sans-serif';ctx.textAlign='center';
   ctx.fillText('누적',barX+barW/2,barY-8);
   ctx.fillText(Math.round(acc*100)+'%',barX+barW/2,barY+barH+16);
@@ -675,7 +684,7 @@ function initGL(){
       uTime:{value:0}, uYaw:{value:yaw}, uPitch:{value:pitch},
       uCoverage:{value:0.5}, uDensity:{value:1.0}, uSoft:{value:0.2},
       uWind:{value:0.06}, uSun:{value:new THREE.Vector3(1,0.6,0.4)}, uSteps:{value:48},
-      uWarp:{value:1.2}, uStretch:{value:0.0}, uWarpLevels:{value:1}, uHiShadow:{value:0}, uWarmth:{value:0.6}
+      uWarp:{value:1.2}, uStretch:{value:0.0}, uWarpLevels:{value:1}, uHiShadow:{value:0}, uWarmth:{value:0.85}
     }
   });
   mesh=new THREE.Mesh(geo,mat);scene.add(mesh);

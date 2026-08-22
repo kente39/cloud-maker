@@ -1,17 +1,192 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=/cloud-3d-lab.html">
-  <title>Cumulus Atelier</title>
-  <style>
-    body{background:#0f1420;color:#e8eaf0;font-family:system-ui,sans-serif;
-      display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
-    a{color:#e3b23c}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하늘 실험실 · Sky Atelier</title>
+<style>
+  :root{
+    --sky-top:#a8d2f0; --sky-mid:#d4e8f6; --horizon:#fbe6d1;
+    --ink:#22384c; --ink-soft:#5d7288; --line:rgba(34,56,76,.12);
+    --card:rgba(255,255,255,.72); --gold:#e7972f;
+    --noon:#2f7fd6; --sunset:#e07536; --night:#3a3a70;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);line-height:1.6;min-height:100vh;
+    background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 52%,var(--horizon) 100%);
+    background-attachment:fixed;
+  }
+  a{color:inherit;text-decoration:none}
+
+  /* 공통 네비 */
+  .topnav{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+    padding:16px 26px;position:sticky;top:0;z-index:20;
+    background:rgba(212,232,246,.7);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{font-size:16px;font-weight:600;letter-spacing:.01em}
+  .navlinks{display:flex;gap:6px;flex-wrap:wrap}
+  .navlinks a{
+    font-size:14px;color:var(--ink-soft);padding:6px 13px;border-radius:20px;transition:.15s;
+  }
+  .navlinks a:hover{background:rgba(255,255,255,.6);color:var(--ink)}
+  .navlinks a.active{background:var(--ink);color:#fff}
+
+  /* 히어로 */
+  .hero{max-width:820px;margin:0 auto;padding:48px 24px 20px;text-align:center}
+  .arc-wrap{width:100%;max-width:620px;margin:0 auto 8px}
+  .arc-wrap svg{width:100%;height:auto;display:block;overflow:visible}
+  .stop{cursor:pointer}
+  .stop circle{transition:.2s}
+  .stop:hover circle{r:13}
+  .stop-label{font-size:13px;font-weight:600;fill:var(--ink)}
+  .stop-time{font-size:11px;fill:var(--ink-soft)}
+  @keyframes sunpulse{0%,100%{opacity:.5}50%{opacity:.9}}
+  @media (prefers-reduced-motion:no-preference){ .sunglow{animation:sunpulse 4s ease-in-out infinite} }
+
+  h1{font-size:clamp(34px,7vw,58px);font-weight:300;letter-spacing:-.01em;margin-top:8px}
+  h1 .thin{font-style:italic;font-weight:300;color:var(--ink-soft)}
+  .tagline{max-width:540px;margin:16px auto 0;font-size:17px;color:var(--ink-soft)}
+
+  /* 카드 */
+  .cards{
+    max-width:940px;margin:34px auto 60px;padding:0 24px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:18px;
+  }
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:24px 22px 22px;border-top:4px solid var(--c);transition:.18s;
+    display:flex;flex-direction:column;min-height:180px;
+  }
+  .card:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(34,56,76,.13)}
+  .card .chip{
+    align-self:flex-start;font-size:12px;font-weight:600;color:#fff;background:var(--c);
+    padding:3px 11px;border-radius:12px;margin-bottom:14px;
+  }
+  .card h3{font-size:20px;font-weight:500;margin-bottom:8px}
+  .card p{font-size:14.5px;color:var(--ink-soft);flex:1}
+  .card .go{margin-top:14px;font-size:14px;font-weight:600;color:var(--c);transition:.18s}
+  .card:hover .go{transform:translateX(4px)}
+
+  footer{text-align:center;padding:24px;font-size:13px;color:var(--ink-soft);
+    border-top:1px solid var(--line)}
+
+  @media (max-width:720px){
+    .cards{grid-template-columns:1fr}
+    .hero{padding-top:30px}
+  }
+
+  /* 인터랙티브: 구름처럼 떠오르는 등장 + 호버 반응 */
+  @keyframes floatUp{
+    from{opacity:0;transform:translateY(34px) scale(.97)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes stopRise{ from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes drift{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+  @media (prefers-reduced-motion:no-preference){
+    .hero h1{animation:floatUp .7s ease-out backwards}
+    .tagline{animation:floatUp .7s ease-out .12s backwards}
+    /* 카드가 아래에서 위로 순차 등장 (backwards: 등장 후엔 호버 transform이 이김) */
+    .card{animation:floatUp .8s ease-out backwards}
+    .card:nth-child(1){animation-delay:.20s}
+    .card:nth-child(2){animation-delay:.34s}
+    .card:nth-child(3){animation-delay:.48s}
+    /* 호버 시 살짝 떠오르며 기울어짐(구름이 흔들리듯) */
+    .card{transform-origin:center bottom}
+    .card:hover{transform:translateY(-8px) rotate(-.6deg);box-shadow:0 16px 36px rgba(34,56,76,.16)}
+    /* 궤도 지점 순차 등장 + 은은한 부유 */
+    .stop{animation:stopRise .6s ease-out backwards}
+    .stop:nth-child(4){animation-delay:.15s}
+    .stop:nth-child(5){animation-delay:.30s}
+    .stop:nth-child(6){animation-delay:.45s}
+    .stop circle{animation:drift 6s ease-in-out infinite}
+    .stop:nth-child(4) circle{animation-delay:.8s}
+    .stop:nth-child(5) circle{animation-delay:1.6s}
+    .stop:nth-child(6) circle{animation-delay:2.4s}
+  }
+</style>
 </head>
-<body>
-  <p>구름 실험실로 이동 중… 자동으로 넘어가지 않으면 <a href="/cloud-3d-lab.html">여기</a>를 눌러 주세요.</p>
+<body data-sky="morning">
+
+  <nav class="topnav">
+    <a class="brand" href="index.html">☁ 하늘 실험실</a>
+    <div class="navlinks">
+      <a href="index.html" class="active">홈</a>
+      <a href="cloud-noise-lab.html">2D 노이즈</a>
+      <a href="cloud-3d-lab.html">3D 구름·AI</a>
+      <a href="quiz.html">확인문제</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="arc-wrap" role="img" aria-label="하루의 여정: 아침 홈, 정오 2D, 노을 3D, 밤 퀴즈로 이어지는 태양 궤도">
+      <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- 궤도 -->
+        <path d="M40 170 Q300 -90 560 170" fill="none" stroke="var(--ink-soft)"
+              stroke-width="1.2" stroke-dasharray="3 6" opacity="0.5"/>
+        <!-- 태양 글로우 (정오 근처) -->
+        <circle class="sunglow" cx="258" cy="43" r="26" fill="var(--gold)" opacity="0.5"/>
+        <!-- 아침 · 홈 (현재) -->
+        <g class="stop" onclick="location.href='index.html'">
+          <circle cx="118" cy="104" r="11" fill="#7fb0dd"/>
+          <text class="stop-label" x="118" y="140" text-anchor="middle">홈</text>
+          <text class="stop-time"  x="118" y="156" text-anchor="middle">아침</text>
+        </g>
+        <!-- 정오 · 2D -->
+        <g class="stop" onclick="location.href='cloud-noise-lab.html'">
+          <circle cx="258" cy="43" r="11" fill="#2f7fd6"/>
+          <text class="stop-label" x="258" y="24" text-anchor="middle">2D 노이즈</text>
+          <text class="stop-time"  x="258" y="9"  text-anchor="middle">정오</text>
+        </g>
+        <!-- 노을 · 3D -->
+        <g class="stop" onclick="location.href='cloud-3d-lab.html'">
+          <circle cx="404" cy="61" r="11" fill="#e07536"/>
+          <text class="stop-label" x="404" y="42" text-anchor="middle">3D 구름·AI</text>
+          <text class="stop-time"  x="404" y="27" text-anchor="middle">노을</text>
+        </g>
+        <!-- 밤 · 퀴즈 -->
+        <g class="stop" onclick="location.href='quiz.html'">
+          <circle cx="508" cy="123" r="11" fill="#3a3a70"/>
+          <text class="stop-label" x="508" y="159" text-anchor="middle">확인문제</text>
+          <text class="stop-time"  x="508" y="175" text-anchor="middle">밤</text>
+        </g>
+      </svg>
+    </div>
+
+    <h1>하늘 <span class="thin">실험실</span></h1>
+    <p class="tagline">하늘은 컴퓨터 그래픽스로 어떻게 만들어질까? 절차적 노이즈부터 실시간 구름 생성까지,
+      직접 만지며 배우고 확인 문제로 점검하는 학습 사이트. 위 궤도의 한 지점을 눌러 시작하세요.</p>
+  </header>
+
+  <main>
+    <section class="cards">
+      <a class="card" href="cloud-noise-lab.html" style="--c:var(--noon)">
+        <span class="chip">정오</span>
+        <h3>2D 노이즈</h3>
+        <p>Perlin → FBM → Worley를 슬라이더로 단계별 체험. 난수가 어떻게 구름 같은 얼룩이 되는지 2D 화면으로 이해합니다.</p>
+        <span class="go">체험하기 →</span>
+      </a>
+      <a class="card" href="cloud-3d-lab.html" style="--c:var(--sunset)">
+        <span class="chip">노을</span>
+        <h3>3D 구름 · AI</h3>
+        <p>레이마칭으로 실시간 볼류메트릭 구름을 만들고, 문장을 적으면 AI가 그에 맞는 구름을 생성해 줍니다.</p>
+        <span class="go">만들어보기 →</span>
+      </a>
+      <a class="card" href="quiz.html" style="--c:var(--night)">
+        <span class="chip">밤</span>
+        <h3>확인 문제</h3>
+        <p>노이즈·레이마칭·워핑 개념을 5문항으로 점검. 배운 내용이 자리 잡았는지 스스로 확인해 보세요.</p>
+        <span class="go">풀어보기 →</span>
+      </a>
+    </section>
+  </main>
+
+  <footer>하늘 실험실 · 절차적 하늘 생성 학습 프로젝트</footer>
+
 </body>
 </html>

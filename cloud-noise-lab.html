@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>구름 노이즈 실험실</title>
+<style>
+  :root{
+    --ink:#14273f;
+    --ink-soft:#4f6f92;
+    --paper:#e6f2fe;
+    --paper-2:#cfe4f8;
+    --sky-1:#3f9be8;
+    --sky-2:#a9d3f4;
+    --line:#c0dbf2;
+    --accent:#1273d6;
+    --accent-soft:#6fb0ec;
+    --panel:#f5fbff;
+    --grid-lo:#123a63;
+    --grid-hi:#f5fbff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",-apple-system,"Helvetica Neue",sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px}
+
+  /* 공통 네비 */
+  .topnav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+    padding:14px 24px;position:sticky;top:0;z-index:30;
+    background:rgba(230,242,254,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .topnav .brand{font-size:16px;font-weight:700;color:var(--ink);text-decoration:none}
+  .topnav .navlinks{display:flex;gap:6px;flex-wrap:wrap}
+  .topnav .navlinks a{font-size:14px;color:var(--ink-soft);padding:6px 13px;border-radius:20px;
+    text-decoration:none;transition:.15s}
+  .topnav .navlinks a:hover{background:rgba(255,255,255,.75);color:var(--ink)}
+  .topnav .navlinks a.active{background:var(--accent);color:#fff}
+
+  /* HERO */
+  header.hero{
+    padding:64px 20px 48px;
+    text-align:center;
+    background:
+      linear-gradient(180deg,rgba(127,176,221,.16),rgba(243,240,233,0) 70%);
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-size:12px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:16px;
+  }
+  header.hero h1{
+    font-size:clamp(32px,6vw,54px);
+    font-weight:800;line-height:1.05;letter-spacing:-.02em;
+    margin-bottom:18px;
+  }
+  header.hero h1 .thin{font-weight:300;font-style:italic;color:var(--ink-soft)}
+  header.hero p{
+    max-width:560px;margin:0 auto;font-size:17px;color:var(--ink-soft);
+  }
+  .scroll-hint{
+    margin-top:34px;font-size:13px;color:var(--ink-soft);
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .scroll-hint .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
+    animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+
+  /* SECTION */
+  section.step{padding:56px 0;border-bottom:1px solid var(--line)}
+  .step-num{
+    font-size:13px;font-weight:700;letter-spacing:.2em;color:var(--accent);
+    text-transform:uppercase;margin-bottom:6px;
+  }
+  .step h2{font-size:clamp(24px,4vw,34px);font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
+  .step .lead{font-size:16px;color:var(--ink-soft);max-width:640px;margin-bottom:8px}
+
+  .analogy{
+    background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+    border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font-size:15px;
+  }
+  .analogy b{color:var(--accent)}
+
+  .demo{
+    display:grid;grid-template-columns:1fr;gap:22px;margin-top:26px;
+  }
+  @media(min-width:760px){
+    .demo{grid-template-columns:minmax(0,300px) 1fr;align-items:start}
+    .demo.wide{grid-template-columns:minmax(0,300px) 1fr}
+  }
+
+  .controls{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:20px;
+  }
+  .controls h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:16px;font-weight:700}
+  .ctrl{margin-bottom:18px}
+  .ctrl:last-child{margin-bottom:0}
+  .ctrl label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:7px;font-weight:600}
+  .ctrl label .val{color:var(--accent);font-variant-numeric:tabular-nums}
+  .ctrl .hint{font-size:12.5px;color:var(--ink-soft);margin-top:5px;line-height:1.45}
+  input[type=range]{
+    -webkit-appearance:none;width:100%;height:5px;border-radius:3px;
+    background:var(--paper-2);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--accent);
+    border:3px solid #fff;cursor:pointer;
+  }
+  .canvas-stack{display:flex;flex-direction:column;gap:10px}
+  .canvas-card{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;
+    display:flex;flex-direction:column;
+  }
+  .canvas-card .cap{
+    font-size:13px;font-weight:700;margin-bottom:10px;display:flex;
+    align-items:center;gap:8px;
+  }
+  .canvas-card .cap .tag{
+    font-size:11px;font-weight:700;background:var(--paper-2);color:var(--ink-soft);
+    padding:2px 8px;border-radius:20px;letter-spacing:.04em;
+  }
+  canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:8px;display:block;
+    background:#0d1b2a}
+  .canvas-note{font-size:12.5px;color:var(--ink-soft);margin-top:9px;line-height:1.45}
+
+  .octave-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .octave-mini{flex:1;min-width:0;text-align:center}
+  .octave-mini canvas{border:1px solid var(--line)}
+  .octave-mini span{font-size:11px;color:var(--ink-soft);display:block;margin-top:4px}
+
+  .legend{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--ink-soft);
+    margin-top:8px;flex-wrap:wrap}
+  .legend .sw{display:inline-flex;align-items:center;gap:6px}
+  .legend .bar{width:60px;height:12px;border-radius:3px;
+    background:linear-gradient(90deg,#26456b,#7fb0dd,#f7fbff)}
+
+  .toggles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .toggle-btn{
+    font-size:13px;font-weight:600;padding:8px 14px;border-radius:22px;
+    border:1.5px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;
+    transition:all .15s;user-select:none;
+  }
+  .toggle-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .toggle-btn:hover{border-color:var(--accent-soft)}
+
+  .formula{
+    font-family:"SFMono-Regular",Consolas,monospace;font-size:14px;
+    background:#1a2332;color:#e8ecf3;padding:12px 16px;border-radius:10px;
+    margin:14px 0;overflow-x:auto;line-height:1.5;
+  }
+  .formula .c{color:var(--accent-soft)}
+
+  .combo-arrows{
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    margin:8px 0 4px;font-size:22px;color:var(--ink-soft);
+  }
+  footer{padding:50px 20px 70px;text-align:center;color:var(--ink-soft);font-size:14px}
+  footer .big{font-size:16px;color:var(--ink);font-weight:700;margin-bottom:8px}
+  .kicker{font-size:13.5px;color:var(--ink-soft);margin-top:4px}
+  a.jump{color:var(--accent);text-decoration:none;font-weight:600;border-bottom:1px solid var(--accent-soft)}
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <a class="brand" href="index.html">☁ 하늘 실험실</a>
+  <div class="navlinks">
+    <a href="index.html">홈</a>
+    <a href="cloud-noise-lab.html" class="active">2D 노이즈</a>
+    <a href="cloud-3d-lab.html">3D 구름·AI</a>
+    <a href="quiz.html">확인문제</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="eyebrow">구름 노이즈 실험실</div>
+  <h1>난수가 <span class="thin">구름이</span> 되기까지</h1>
+  <p>슬라이더를 움직이면 격자 위의 무작위 숫자들이 어떻게 진짜 구름 같은 모양으로 변해가는지 직접 볼 수 있어요. 수식은 몰라도 괜찮습니다 — 눈으로 따라오세요.</p>
+  <div class="scroll-hint"><span class="dot"></span> 아래로 내려가며 하나씩 실험해 보세요</div>
+</header>
+
+<main class="wrap">
+
+  <!-- STEP 0 -->
+  <section class="step">
+    <div class="step-num">시작점</div>
+    <h2>왜 그냥 난수로는 안 될까?</h2>
+    <p class="lead">각 픽셀에 완전히 무작위한 밝기를 넣으면 이렇게 됩니다. TV 지지직 화면 같죠. 구름의 핵심은 "가까운 곳끼리는 비슷해야 한다"는 부드러움인데, 순수 난수엔 그게 없습니다.</p>
+    <div class="demo">
+      <div class="controls">
+        <h3>순수 난수</h3>
+        <div class="ctrl">
+          <label>다시 뿌리기 <span class="val" id="v-reseed">↻</span></label>
+          <button class="toggle-btn on" style="width:100%" onclick="drawWhiteNoise()">난수 새로 생성</button>
+          <div class="hint">버튼을 누를 때마다 완전히 새로운 무작위 값이 들어갑니다. 아무리 눌러도 구름은 안 나와요.</div>
+        </div>
+      </div>
+      <div class="canvas-stack">
+        <div class="canvas-card">
+          <div class="cap">순수 무작위 노이즈 <span class="tag">white noise</span></div>
+          <canvas id="c-white" width="180" height="180"></canvas>
+          <div class="canvas-note">이웃 픽셀끼리 아무 관계가 없어서 "지지직"거립니다. 여기서 출발해 부드러움을 더해가는 게 모든 노이즈 알고리즘의 목표예요.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 1: PERLIN -->
+  <section class="step">
+    <div class="step-num">알고리즘 1</div>
+    <h2>Perlin / Simplex 노이즈 — 부드러움의 씨앗</h2>
+    <p class="lead">듬성듬성한 격자의 꼭짓점에만 무작위 방향(그래디언트)을 정해두고, 그 사이는 부드럽게 이어 채웁니다. 그래서 자글자글하지 않고 뭉실뭉실한 얼룩이 생겨요.</p>
+    <div class="analogy">
+      <b>비유:</b> 넓은 방에 몇 명만 서서 각자 다른 방향을 가리키고 있어요. 그 사이를 걷는 사람은 "가까운 사람들이 가리키는 방향을 부드럽게 섞은" 방향을 느낍니다. 격자가 촘촘할수록(주파수↑) 얼룩이 작아지고, 성길수록 얼룩이 커집니다.
+    </div>
+    <div class="demo">
+      <div class="controls">
+        <h3>Perlin 조절</h3>
+        <div class="ctrl">
+          <label>격자 촘촘함 (주파수)<span class="val" id="v-pfreq">4</span></label>
+          <input type="range" id="s-pfreq" min="2" max="16" step="1" value="4">
+          <div class="hint">숫자가 클수록 격자가 촘촘해져 얼룩이 잔잔해집니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>격자선 보기<span class="val" id="v-pgrid">켜짐</span></label>
+          <input type="range" id="s-pgrid" min="0" max="1" step="1" value="1">
+          <div class="hint">격자의 꼭짓점(파란 점)에만 방향이 정해지고 나머지는 보간으로 채워지는 걸 확인하세요.</div>
+        </div>
+      </div>
+      <div class="canvas-stack">
+        <div class="canvas-card">
+          <div class="cap">Perlin 노이즈 한 겹 <span class="tag">1 octave</span></div>
+          <canvas id="c-perlin" width="200" height="200"></canvas>
+          <div class="legend">
+            <span class="sw"><span class="bar"></span> 어두움 → 밝음</span>
+          </div>
+          <div class="canvas-note">꼭짓점 사이가 <b>부드러운 곡선(5차 페이드 함수)</b>으로 이어져 자연스러운 얼룩이 됩니다. 하지만 한 겹만으로는 너무 밋밋하죠 — 디테일이 없습니다.</div>
+        </div>
+      </div>
+    </div>
+    <div class="formula">
+      fade(t) = <span class="c">6t⁵ − 15t⁴ + 10t³</span>   ← 격자 경계의 줄무늬를 없애는 부드러운 곡선
+    </div>
+  </section>
+
+  <!-- STEP 2: FBM -->
+  <section class="step">
+    <div class="step-num">알고리즘 2</div>
+    <h2>FBM — 얼룩 위에 얼룩을 쌓다</h2>
+    <p class="lead">Perlin 한 겹은 밋밋합니다. 그래서 큰 얼룩, 그 위에 절반 크기 얼룩, 또 그 절반… 이렇게 여러 겹(옥타브)을 점점 흐리게 겹칩니다. 산맥에 큰 능선과 잔주름이 함께 있는 것처럼요.</p>
+    <div class="analogy">
+      <b>비유:</b> 큰 붓으로 형태를 잡고, 중간 붓으로 굴곡을 넣고, 가는 붓으로 잔털을 그리는 것. 겹칠 때마다 크기는 <b>2배 촘촘</b>해지고 세기는 <b>절반</b>으로 줄어듭니다. 이 겹의 개수가 바로 "품질(low/high)" 슬라이더의 정체예요.
+    </div>
+    <div class="demo wide">
+      <div class="controls">
+        <h3>FBM 조절</h3>
+        <div class="ctrl">
+          <label>겹의 개수 (옥타브)<span class="val" id="v-oct">5</span></label>
+          <input type="range" id="s-oct" min="1" max="8" step="1" value="5">
+          <div class="hint">적을수록 빠르고 흐릿(low), 많을수록 디테일이 풍부(high)해집니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>세기 감쇠 (persistence)<span class="val" id="v-pers">0.50</span></label>
+          <input type="range" id="s-pers" min="0.2" max="0.8" step="0.05" value="0.5">
+          <div class="hint">높으면 잔디테일이 거칠고, 낮으면 큰 형태 위주로 매끈해집니다.</div>
+        </div>
+      </div>
+      <div class="canvas-stack">
+        <div class="canvas-card">
+          <div class="cap">겹겹이 쌓는 과정 <span class="tag">octave by octave</span></div>
+          <div class="octave-row" id="octave-strip"></div>
+          <div class="canvas-note">왼쪽부터 큰 얼룩 → 잔 디테일. 이걸 전부 더하면 ↓</div>
+        </div>
+        <div class="canvas-card">
+          <div class="cap">FBM 합성 결과 <span class="tag">sum</span></div>
+          <canvas id="c-fbm" width="220" height="220"></canvas>
+          <div class="canvas-note">벌써 안개나 연무 같은 느낌이 나죠? 형태의 "결"이 만들어졌습니다.</div>
+        </div>
+      </div>
+    </div>
+    <div class="formula">
+      값 = <span class="c">Σ</span> ( 세기ᵢ × 노이즈( 주파수ᵢ × 위치 ) )   ← 주파수는 ×2, 세기는 ×0.5 씩 반복해 합산
+    </div>
+  </section>
+
+  <!-- STEP 3: WORLEY -->
+  <section class="step">
+    <div class="step-num">알고리즘 3</div>
+    <h2>Worley / Voronoi — 뭉게뭉게 덩어리</h2>
+    <p class="lead">공간에 점을 몇 개 뿌리고, 각 위치에서 "가장 가까운 점까지의 거리"를 밝기로 씁니다. 그러면 세포처럼 볼록볼록한 덩어리 패턴이 나와요. 뭉게구름(적운)의 몽글한 실루엣이 여기서 나옵니다.</p>
+    <div class="analogy">
+      <b>비유:</b> 하늘에 씨앗 몇 개를 뿌렸다고 상상하세요. 각 지점에서 "제일 가까운 씨앗이 얼마나 멀리 있나"를 색으로 칠하면, 씨앗 주변은 밝고 경계는 어두운 몽글몽글한 덩어리가 됩니다.
+    </div>
+    <div class="demo">
+      <div class="controls">
+        <h3>Worley 조절</h3>
+        <div class="ctrl">
+          <label>씨앗 개수<span class="val" id="v-wcell">6</span></label>
+          <input type="range" id="s-wcell" min="2" max="14" step="1" value="6">
+          <div class="hint">적으면 큰 덩어리, 많으면 자잘한 덩어리가 됩니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>반전 (구름답게)<span class="val" id="v-winv">켜짐</span></label>
+          <input type="range" id="s-winv" min="0" max="1" step="1" value="1">
+          <div class="hint">거리값을 뒤집으면 씨앗 주변이 뭉게구름처럼 밝게 부풀어 오릅니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>씨앗 점 보기<span class="val" id="v-wseed">켜짐</span></label>
+          <input type="range" id="s-wseed" min="0" max="1" step="1" value="1">
+        </div>
+      </div>
+      <div class="canvas-stack">
+        <div class="canvas-card">
+          <div class="cap">Worley 노이즈 <span class="tag">cellular</span></div>
+          <canvas id="c-worley" width="200" height="200"></canvas>
+          <div class="canvas-note">Perlin·FBM이 "결"이라면 Worley는 "덩어리"를 담당합니다. 둘은 성격이 정반대라 <b>함께 쓸 때</b> 진짜 힘을 발휘해요.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 4: CELLULAR AUTOMATA -->
+  <section class="step">
+    <div class="step-num">알고리즘 4</div>
+    <h2>셀룰러 오토마타 — 시간에 따라 자라는 구름</h2>
+    <p class="lead">격자의 각 칸이 "이웃 칸의 상태"를 보고 매 순간 자기 상태를 바꿉니다. 간단한 규칙만으로 구름이 생겨나고, 자라고, 흩어지는 움직임이 만들어져요. 요구했던 "시간 설정"의 뿌리입니다.</p>
+    <div class="analogy">
+      <b>비유:</b> 옆 칸에 수증기가 충분하면 나도 구름이 되고, 주변이 텅 비면 나도 흩어진다 — 이 단순한 이웃 규칙을 모든 칸이 동시에 반복하면, 누가 지휘하지 않아도 구름 덩어리가 살아 움직입니다.
+    </div>
+    <div class="demo">
+      <div class="controls">
+        <h3>오토마타 조절</h3>
+        <div class="ctrl">
+          <label>재생 <span class="val" id="v-caplay">▶</span></label>
+          <button class="toggle-btn on" id="btn-caplay" style="width:100%" onclick="toggleCA()">일시정지 / 재생</button>
+        </div>
+        <div class="ctrl">
+          <label>응결 문턱값<span class="val" id="v-cathr">3</span></label>
+          <input type="range" id="s-cathr" min="2" max="5" step="1" value="3">
+          <div class="hint">낮으면 구름이 잘 뭉치고, 높으면 잘 흩어집니다.</div>
+        </div>
+        <div class="ctrl">
+          <button class="toggle-btn" style="width:100%" onclick="seedCA()">구름 씨앗 다시 뿌리기</button>
+        </div>
+      </div>
+      <div class="canvas-stack">
+        <div class="canvas-card">
+          <div class="cap">살아 움직이는 격자 <span class="tag">time-evolving</span></div>
+          <canvas id="c-ca" width="120" height="120"></canvas>
+          <div class="canvas-note">매 프레임 이웃을 세어 응결/소멸을 반복합니다. 이 시간 변화를 애니메이션 프레임으로 쓰면 구름이 흘러가는 영상이 됩니다.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 5: COMBINE -->
+  <section class="step" style="border-bottom:none">
+    <div class="step-num">종합</div>
+    <h2>하나일 때 vs 여럿을 합칠 때</h2>
+    <p class="lead">이제 진짜 핵심입니다. 각 알고리즘은 혼자 쓰면 부족하지만, <b>서로의 약점을 메우며 합치면</b> 실제 구름에 가까워집니다. 아래 버튼으로 재료를 켜고 끄며 비교해 보세요.</p>
+
+    <div class="combo-arrows">
+      <span>FBM(결)</span> <span style="color:var(--accent)">×</span>
+      <span>Worley(덩어리)</span> <span style="color:var(--accent)">→</span>
+      <span>커버리지 컷</span> <span style="color:var(--accent)">→</span>
+      <span>☁ 구름</span>
+    </div>
+
+    <div class="demo wide">
+      <div class="controls">
+        <h3>재료 조합</h3>
+        <div class="ctrl">
+          <label style="margin-bottom:10px">켤 재료</label>
+          <div class="toggles">
+            <div class="toggle-btn on" id="t-fbm" onclick="toggleIng('fbm')">FBM (결)</div>
+            <div class="toggle-btn on" id="t-worley" onclick="toggleIng('worley')">Worley (덩어리)</div>
+          </div>
+          <div class="hint">둘 다 끄면 아무것도 없고, 하나만 켜면 부족하고, 둘을 곱하면 구름다워집니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>구름량 (커버리지)<span class="val" id="v-cov">50%</span></label>
+          <input type="range" id="s-cov" min="0" max="100" step="1" value="50">
+          <div class="hint">밝은 부분만 남기고 나머지를 하늘로 비웁니다. 구름이 얼마나 낄지 결정해요.</div>
+        </div>
+        <div class="ctrl">
+          <label>가장자리 부드러움<span class="val" id="v-soft">0.30</span></label>
+          <input type="range" id="s-soft" min="0.02" max="0.6" step="0.02" value="0.3">
+          <div class="hint">경계를 흐릿하게 해 솜털 같은 가장자리를 만듭니다.</div>
+        </div>
+        <div class="ctrl">
+          <label>햇빛 방향<span class="val" id="v-light">→</span></label>
+          <input type="range" id="s-light" min="0" max="360" step="5" value="315">
+          <div class="hint">밝은 면과 그림자 면이 갈려 입체감(가짜 조명)이 생깁니다.</div>
+        </div>
+      </div>
+      <div class="canvas-stack">
+        <div class="canvas-card">
+          <div class="cap">최종 합성 구름 <span class="tag">final</span></div>
+          <canvas id="c-final" width="260" height="200"></canvas>
+          <div class="canvas-note" id="final-note">FBM으로 결을 잡고 Worley로 덩어리를 만든 뒤, 커버리지로 하늘을 비우고 햇빛 방향으로 음영을 넣었습니다.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="big">정리하면</div>
+  <div class="kicker">Perlin은 부드러움을, FBM은 디테일을, Worley는 덩어리를, 오토마타는 시간의 흐름을 담당합니다.</div>
+  <div class="kicker">진짜 구름 앱은 이 결과를 3D 공간에 쌓고 빛을 통과시키는 <b>레이마칭</b>으로 실사처럼 그립니다.</div>
+</footer>
+
+<script>
+// ---------- 공용: 값→하늘색 그라데이션 (어두운 파랑 → 흰색) ----------
+function cloudColor(v){
+  v=Math.max(0,Math.min(1,v));
+  const lo=[0x1a,0x2e,0x4a], mid=[0x7f,0xb0,0xdd], hi=[0xf7,0xfb,0xff];
+  let a,b,t;
+  if(v<0.5){a=lo;b=mid;t=v/0.5;}else{a=mid;b=hi;t=(v-0.5)/0.5;}
+  return [Math.round(a[0]+(b[0]-a[0])*t),
+          Math.round(a[1]+(b[1]-a[1])*t),
+          Math.round(a[2]+(b[2]-a[2])*t)];
+}
+function paint(canvas,valueFn){
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const img=ctx.createImageData(W,H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const v=valueFn(x/W,y/H);
+    const[r,g,b]=cloudColor(v);
+    const i=(y*W+x)*4;
+    img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+// ---------- 시드 기반 해시 (재현 가능) ----------
+let SEED=1234;
+function hash2(x,y){
+  let h=x*374761393+y*668265263+SEED*971;
+  h=(h^(h>>13))*1274126177;
+  h=h^(h>>16);
+  return ((h>>>0)%10000)/10000;
+}
+// 격자 꼭짓점의 그래디언트 각도
+function gradAngle(ix,iy){ return hash2(ix,iy)*Math.PI*2; }
+
+// ---------- Perlin 노이즈 ----------
+function fade(t){return t*t*t*(t*(t*6-15)+10);}
+function lerp(a,b,t){return a+(b-a)*t;}
+function perlin(x,y){
+  const x0=Math.floor(x),y0=Math.floor(y),x1=x0+1,y1=y0+1;
+  const sx=fade(x-x0),sy=fade(y-y0);
+  function dot(ix,iy){
+    const ang=gradAngle(ix,iy);
+    const gx=Math.cos(ang),gy=Math.sin(ang);
+    return gx*(x-ix)+gy*(y-iy);
+  }
+  const n0=lerp(dot(x0,y0),dot(x1,y0),sx);
+  const n1=lerp(dot(x0,y1),dot(x1,y1),sx);
+  let raw=lerp(n0,n1,sy); // 대략 -0.7~0.7
+  let v=(raw*1.4+1)/2;    // 대비 넓혀 0~1로 매핑
+  return Math.max(0,Math.min(1,v));
+}
+
+// ---------- WHITE NOISE ----------
+function drawWhiteNoise(){
+  const cv=document.getElementById('c-white');
+  const ctx=cv.getContext('2d');
+  const img=ctx.createImageData(cv.width,cv.height);
+  for(let i=0;i<img.data.length;i+=4){
+    const v=Math.random()*255;
+    img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+// ---------- PERLIN DEMO ----------
+function drawPerlin(){
+  const freq=+document.getElementById('s-pfreq').value;
+  const showGrid=+document.getElementById('s-pgrid').value;
+  document.getElementById('v-pfreq').textContent=freq;
+  document.getElementById('v-pgrid').textContent=showGrid?'켜짐':'꺼짐';
+  const cv=document.getElementById('c-perlin');
+  paint(cv,(u,v)=>perlin(u*freq,v*freq));
+  if(showGrid){
+    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;
+    for(let i=0;i<=freq;i++){
+      const p=i/freq;
+      ctx.beginPath();ctx.moveTo(p*W,0);ctx.lineTo(p*W,H);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,p*H);ctx.lineTo(W,p*H);ctx.stroke();
+    }
+    ctx.fillStyle='#5aa0ff';
+    for(let iy=0;iy<=freq;iy++)for(let ix=0;ix<=freq;ix++){
+      ctx.beginPath();ctx.arc(ix/freq*W,iy/freq*H,2.5,0,7);ctx.fill();
+    }
+  }
+}
+
+// ---------- FBM ----------
+function fbm(x,y,octaves,persistence){
+  let val=0,amp=1,freq=1,norm=0;
+  for(let o=0;o<octaves;o++){
+    val+=perlin(x*freq,y*freq)*amp;
+    norm+=amp;
+    amp*=persistence;freq*=2;
+  }
+  return val/norm;
+}
+function drawFBM(){
+  const oct=+document.getElementById('s-oct').value;
+  const pers=+document.getElementById('s-pers').value;
+  document.getElementById('v-oct').textContent=oct;
+  document.getElementById('v-pers').textContent=pers.toFixed(2);
+  // octave strip: 최대 5개 미니 캔버스로 각 겹 보여주기
+  const strip=document.getElementById('octave-strip');
+  strip.innerHTML='';
+  const baseFreq=3;
+  const show=Math.min(oct,5);
+  for(let o=0;o<show;o++){
+    const wrap=document.createElement('div');
+    wrap.className='octave-mini';
+    const mc=document.createElement('canvas');
+    mc.width=64;mc.height=64;
+    const f=baseFreq*Math.pow(2,o);
+    paint(mc,(u,v)=>perlin(u*f,v*f));
+    wrap.appendChild(mc);
+    const lbl=document.createElement('span');
+    lbl.textContent=(o+1)+'겹';
+    wrap.appendChild(lbl);
+    strip.appendChild(wrap);
+  }
+  paint(document.getElementById('c-fbm'),(u,v)=>fbm(u*baseFreq,v*baseFreq,oct,pers));
+}
+
+// ---------- WORLEY ----------
+let worleyPts=[];
+function genWorleyPts(n){
+  worleyPts=[];
+  for(let i=0;i<n*n;i++){
+    worleyPts.push([hash2(i,7)*1, hash2(i,13)*1]);
+  }
+}
+function worleyVal(u,v,n){
+  let best=9;
+  for(const p of worleyPts){
+    // 타일링 없이 단순 최근접
+    const dx=u-p[0],dy=v-p[1];
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<best)best=d;
+  }
+  return best;
+}
+function drawWorley(){
+  const n=+document.getElementById('s-wcell').value;
+  const inv=+document.getElementById('s-winv').value;
+  const showSeed=+document.getElementById('s-wseed').value;
+  document.getElementById('v-wcell').textContent=n;
+  document.getElementById('v-winv').textContent=inv?'켜짐':'꺼짐';
+  document.getElementById('v-wseed').textContent=showSeed?'켜짐':'꺼짐';
+  genWorleyPts(Math.ceil(Math.sqrt(n)));
+  // 정규화용 스케일
+  const scale=1.6/Math.sqrt(worleyPts.length);
+  const cv=document.getElementById('c-worley');
+  paint(cv,(u,v)=>{
+    let d=worleyVal(u,v,n)/ (scale*3);
+    d=Math.max(0,Math.min(1,d));
+    return inv? 1-d : d;
+  });
+  if(showSeed){
+    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+    ctx.fillStyle='#c8622d';ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+    for(const p of worleyPts){
+      ctx.beginPath();ctx.arc(p[0]*W,p[1]*H,3.5,0,7);ctx.fill();ctx.stroke();
+    }
+  }
+}
+
+// ---------- CELLULAR AUTOMATA ----------
+const CAN=60;
+let caGrid=[],caPlaying=true,caTimer=null;
+function seedCA(){
+  caGrid=[];
+  for(let y=0;y<CAN;y++){caGrid[y]=[];for(let x=0;x<CAN;x++){
+    caGrid[y][x]=Math.random()<0.42?1:0;
+  }}
+  drawCA();
+}
+function stepCA(){
+  const thr=+document.getElementById('s-cathr').value;
+  const ng=[];
+  for(let y=0;y<CAN;y++){ng[y]=[];for(let x=0;x<CAN;x++){
+    let cnt=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(dx===0&&dy===0)continue;
+      const nx=(x+dx+CAN)%CAN,ny=(y+dy+CAN)%CAN;
+      cnt+=caGrid[ny][nx];
+    }
+    // 응결 규칙: 이웃이 문턱 이상이면 구름 유지/생성, 아니면 소멸
+    if(caGrid[y][x]===1) ng[y][x]=(cnt>=thr-1)?1:0;
+    else ng[y][x]=(cnt>=thr+2)?1:0;
+  }}
+  caGrid=ng;
+}
+function drawCA(){
+  const cv=document.getElementById('c-ca');
+  const ctx=cv.getContext('2d');
+  const img=ctx.createImageData(cv.width,cv.height);
+  const cell=cv.width/CAN;
+  // 밀도 기반 부드러운 표현: 이웃 평균으로 값 산출
+  for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++){
+    const gx=Math.floor(x/cell),gy=Math.floor(y/cell);
+    let sum=0,c=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const nx=(gx+dx+CAN)%CAN,ny=(gy+dy+CAN)%CAN;
+      sum+=caGrid[ny][nx];c++;
+    }
+    const v=sum/c;
+    const[r,g,b]=cloudColor(v);
+    const i=(y*cv.width+x)*4;
+    img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+function loopCA(){
+  if(caPlaying){stepCA();drawCA();}
+  caTimer=setTimeout(()=>requestAnimationFrame(loopCA),140);
+}
+function toggleCA(){
+  caPlaying=!caPlaying;
+  document.getElementById('btn-caplay').classList.toggle('on',caPlaying);
+  document.getElementById('v-caplay').textContent=caPlaying?'▶':'⏸';
+}
+
+// ---------- FINAL COMBINE ----------
+let ing={fbm:true,worley:true};
+function toggleIng(k){
+  ing[k]=!ing[k];
+  document.getElementById('t-'+k).classList.toggle('on',ing[k]);
+  drawFinal();
+}
+function drawFinal(){
+  const cov=+document.getElementById('s-cov').value/100;
+  const soft=+document.getElementById('s-soft').value;
+  const lightDeg=+document.getElementById('s-light').value;
+  document.getElementById('v-cov').textContent=Math.round(cov*100)+'%';
+  document.getElementById('v-soft').textContent=soft.toFixed(2);
+  const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
+  document.getElementById('v-light').textContent=arrows[Math.round(lightDeg/45)%8];
+
+  genWorleyPts(3);
+  const wscale=1.6/Math.sqrt(worleyPts.length);
+  const lr=lightDeg*Math.PI/180;
+  const lx=Math.cos(lr),ly=Math.sin(lr);
+
+  // 밀도장 함수
+  function density(u,v){
+    let d=1;
+    let parts=0;
+    if(ing.fbm){ d*=fbm(u*3,v*3,6,0.5); parts++; }
+    if(ing.worley){
+      let w=worleyVal(u,v,4)/(wscale*3);
+      w=Math.max(0,Math.min(1,w));
+      w=1-w; // 반전해서 덩어리
+      d = parts? d*w : w;
+      parts++;
+    }
+    if(parts===0) return 0;
+    return d;
+  }
+
+  const cv=document.getElementById('c-final');
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const img=ctx.createImageData(W,H);
+  const eps=1.2/W;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const u=x/W,v=y/H;
+    let d=density(u,v);
+    // 커버리지 컷 + 부드러운 경계
+    const thr=1-cov;
+    let a=(d-thr)/soft;
+    a=Math.max(0,Math.min(1,a));
+    // 가짜 조명: 밀도 기울기와 빛 방향 내적
+    let shade=1;
+    if(a>0){
+      const dxv=density(u+eps,v)-density(u-eps,v);
+      const dyv=density(u,v+eps)-density(u,v-eps);
+      const grad=(dxv*lx+dyv*ly);
+      shade=0.72+grad*7.0;
+      shade=Math.max(0.5,Math.min(1.25,shade));
+    }
+    // 하늘색(빈 곳) vs 구름(흰색 계열)
+    const sky=[0x3f,0x74,0xb0];
+    const cloud=[Math.min(255,235*shade),Math.min(255,240*shade),Math.min(255,248*shade)];
+    const r=sky[0]+(cloud[0]-sky[0])*a;
+    const g=sky[1]+(cloud[1]-sky[1])*a;
+    const b=sky[2]+(cloud[2]-sky[2])*a;
+    const i=(y*W+x)*4;
+    img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+
+  const note=document.getElementById('final-note');
+  if(!ing.fbm&&!ing.worley) note.textContent='재료를 하나도 안 켜서 빈 하늘입니다. FBM이나 Worley를 켜보세요.';
+  else if(ing.fbm&&!ing.worley) note.textContent='FBM만 켜면 "결"은 있지만 몽글한 덩어리감이 약합니다. Worley를 더해보세요.';
+  else if(!ing.fbm&&ing.worley) note.textContent='Worley만 켜면 덩어리는 있지만 표면이 밋밋합니다. FBM을 더하면 자연스러운 결이 생깁니다.';
+  else note.textContent='FBM(결) × Worley(덩어리)를 곱하고, 커버리지로 하늘을 비운 뒤 햇빛 방향으로 음영을 넣은 결과입니다. 이게 실제 구름 앱 밀도장의 축소판이에요.';
+}
+
+// ---------- 슬라이더 바인딩 ----------
+['s-pfreq','s-pgrid'].forEach(id=>document.getElementById(id).addEventListener('input',drawPerlin));
+['s-oct','s-pers'].forEach(id=>document.getElementById(id).addEventListener('input',drawFBM));
+['s-wcell','s-winv','s-wseed'].forEach(id=>document.getElementById(id).addEventListener('input',drawWorley));
+['s-cov','s-soft','s-light'].forEach(id=>document.getElementById(id).addEventListener('input',drawFinal));
+
+// ---------- 초기 실행 ----------
+drawWhiteNoise();
+drawPerlin();
+drawFBM();
+drawWorley();
+seedCA();
+loopCA();
+drawFinal();
+</script>
+</body>
+</html>

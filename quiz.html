@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>확인 문제 · 하늘 실험실</title>
+<style>
+  :root{
+    --bg:#0d1122; --bg-2:#121a30; --panel:#1a2340; --line:#2a355c;
+    --ink:#e7ebf6; --ink-soft:#9aa6c8; --gold:#e3b23c; --gold-soft:#f0d38a;
+    --ok:#5ad19b; --no:#ff8f8f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);line-height:1.6;min-height:100vh;
+    background:radial-gradient(1200px 600px at 70% -10%,#1c2547 0%,var(--bg) 60%);
+  }
+  a{color:inherit;text-decoration:none}
+
+  /* 별 배경 */
+  .stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.5}
+  @keyframes tw{0%,100%{opacity:.2}50%{opacity:.9}}
+  @media (prefers-reduced-motion:no-preference){ .stars i{animation:tw 3.5s ease-in-out infinite} }
+
+  .topnav{
+    position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:10px;padding:16px 26px;
+    background:rgba(13,17,34,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  }
+  .brand{font-size:16px;font-weight:600}
+  .navlinks{display:flex;gap:6px;flex-wrap:wrap}
+  .navlinks a{font-size:14px;color:var(--ink-soft);padding:6px 13px;border-radius:20px;transition:.15s}
+  .navlinks a:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+  .navlinks a.active{background:var(--gold);color:#231a03}
+
+  .wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:44px 22px 70px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.18em;color:var(--gold-soft);text-transform:uppercase}
+  h1{font-size:clamp(30px,6vw,46px);font-weight:300;margin:8px 0 6px}
+  h1 .thin{font-style:italic;color:var(--ink-soft)}
+  .intro{color:var(--ink-soft);font-size:16px;margin-bottom:8px}
+
+  .progress{display:flex;gap:6px;margin:24px 0 18px}
+  .progress span{flex:1;height:5px;border-radius:3px;background:var(--line);transition:.3s}
+  .progress span.done{background:var(--gold)}
+  .progress span.cur{background:var(--gold-soft)}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 24px}
+  .qnum{font-size:13px;color:var(--ink-soft);margin-bottom:8px}
+  .q{font-size:19px;font-weight:500;margin-bottom:18px;line-height:1.5}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    text-align:left;background:var(--bg-2);border:1px solid var(--line);color:var(--ink);
+    border-radius:11px;padding:13px 16px;font-size:15px;font-family:inherit;cursor:pointer;transition:.15s;
+  }
+  .opt:hover:not(:disabled){border-color:var(--gold-soft)}
+  .opt:disabled{cursor:default}
+  .opt.correct{border-color:var(--ok);background:rgba(90,209,155,.12);color:var(--ok)}
+  .opt.wrong{border-color:var(--no);background:rgba(255,143,143,.1);color:var(--no)}
+
+  .explain{margin-top:16px;padding:14px 16px;border-left:3px solid var(--gold);
+    background:var(--bg-2);border-radius:0 10px 10px 0;font-size:14.5px;color:var(--ink-soft);display:none}
+  .explain.show{display:block}
+  .explain b{color:var(--gold-soft)}
+
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+  .score{font-size:14px;color:var(--ink-soft)}
+  .btn{background:var(--gold);color:#231a03;border:none;border-radius:10px;padding:11px 22px;
+    font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:.15s}
+  .btn:hover{background:var(--gold-soft)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 결과 */
+  .result{text-align:center;padding:30px 20px}
+  .result .big{font-size:52px;font-weight:300;color:var(--gold-soft)}
+  .result p{color:var(--ink-soft);margin:10px 0 22px}
+  .result .links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;
+    padding:11px 20px;font-size:15px;cursor:pointer;font-family:inherit}
+  .ghost:hover{border-color:var(--gold-soft)}
+</style>
+</head>
+<body data-sky="night">
+
+  <div class="stars" id="stars" aria-hidden="true"></div>
+
+  <nav class="topnav">
+    <a class="brand" href="index.html">☁ 하늘 실험실</a>
+    <div class="navlinks">
+      <a href="index.html">홈</a>
+      <a href="cloud-noise-lab.html">2D 노이즈</a>
+      <a href="cloud-3d-lab.html">3D 구름·AI</a>
+      <a href="quiz.html" class="active">확인문제</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <div class="eyebrow">밤 · 확인 문제</div>
+    <h1>배운 걸 <span class="thin">점검</span>해요</h1>
+    <p class="intro">노이즈·레이마칭·워핑 개념 5문항. 하나 고르면 정답과 해설이 바로 나옵니다.</p>
+
+    <div class="progress" id="progress" aria-hidden="true"></div>
+
+    <div class="card" id="card"><!-- JS가 채움 --></div>
+  </main>
+
+<script>
+const QUIZ=[
+  {
+    q:"FBM(Fractional Brownian Motion)에서 옥타브 수를 늘리면 어떻게 될까요?",
+    opts:[
+      "구름의 큰 형태가 통째로 바뀐다",
+      "잔 디테일이 늘지만 계산 비용도 커진다",
+      "색이 더 따뜻해진다",
+      "노이즈가 완전히 사라진다"
+    ],
+    a:1,
+    ex:"옥타브는 <b>같은 노이즈를 스케일만 바꿔 겹치는 층수</b>예요. 늘리면 가장자리 잔털 같은 디테일이 늘지만, 층마다 계산이 더해져 비용도 커집니다. 기여도는 절반씩 줄어서 6층 이상은 이득이 적어요."
+  },
+  {
+    q:"커버리지(smoothstep의 문턱값)를 높이면 구름은?",
+    opts:[
+      "적어진다",
+      "많아진다",
+      "변화 없다",
+      "투명해진다"
+    ],
+    a:1,
+    ex:"문턱을 낮추면 노이즈 값 중 더 많은 부분이 '구름'으로 통과합니다. 우리 코드는 <b>커버리지↑ → 문턱↓ → 구름 많아짐</b>으로 연결돼 있어요."
+  },
+  {
+    q:"레이마칭에서 화면의 픽셀 하나는 무슨 일을 하나요?",
+    opts:[
+      "미리 저장된 구름 사진을 잘라 붙인다",
+      "공간 속으로 광선을 쏘아 밀도를 조금씩 적분한다",
+      "이웃 픽셀의 평균을 낸다",
+      "AI에게 색을 물어본다"
+    ],
+    a:1,
+    ex:"각 픽셀에서 <b>광선을 쏘고, 광선을 따라가며 각 지점의 밀도를 누적</b>합니다. 저장된 이미지가 아니라 좌표를 노이즈 함수에 넣어 즉석에서 계산해요."
+  },
+  {
+    q:"도메인 워핑(domain warping)이 하는 일은?",
+    opts:[
+      "노이즈 함수를 여러 개 더한다",
+      "좌표를 다른 노이즈로 밀어 비정형·소용돌이 결을 만든다",
+      "구름을 회전시킨다",
+      "태양 색을 바꾼다"
+    ],
+    a:1,
+    ex:"<b>좌표 p를 노이즈로 밀어서(f(p+h(p)))</b> 넣는 기법이에요. 함수를 늘리지 않고도 연기처럼 소용돌이치는 비정형 결을 만들어, 정교함을 크게 올립니다."
+  },
+  {
+    q:"Worley/Voronoi 노이즈가 구름 표현에서 주로 담당하는 느낌은?",
+    opts:[
+      "둥글게 뭉친 덩어리감",
+      "빛의 따뜻함",
+      "카메라 회전",
+      "글자 렌더링"
+    ],
+    a:0,
+    ex:"Worley는 특징점까지의 거리로 <b>둥근 덩어리(셀) 느낌</b>을 만듭니다. 보통 FBM(형태)에 Worley(덩어리)를 곱해 뭉게구름의 둥근 실루엣을 표현해요."
+  }
+];
+
+let idx=0, score=0, answered=false;
+const card=document.getElementById('card');
+const prog=document.getElementById('progress');
+
+// 별 생성
+(function(){
+  const s=document.getElementById('stars');
+  for(let i=0;i<70;i++){
+    const d=document.createElement('i');
+    d.style.left=Math.random()*100+'%';
+    d.style.top=Math.random()*100+'%';
+    d.style.animationDelay=(Math.random()*3.5)+'s';
+    if(Math.random()>0.8){ d.style.width='3px'; d.style.height='3px'; }
+    s.appendChild(d);
+  }
+})();
+
+function drawProgress(){
+  prog.innerHTML='';
+  QUIZ.forEach((_,i)=>{
+    const sp=document.createElement('span');
+    if(i<idx) sp.className='done';
+    else if(i===idx) sp.className='cur';
+    prog.appendChild(sp);
+  });
+}
+
+function render(){
+  drawProgress();
+  answered=false;
+  const item=QUIZ[idx];
+  card.innerHTML='';
+
+  const num=document.createElement('div');
+  num.className='qnum'; num.textContent=`문제 ${idx+1} / ${QUIZ.length}`;
+  const q=document.createElement('div');
+  q.className='q'; q.textContent=item.q;
+  const opts=document.createElement('div');
+  opts.className='opts';
+
+  // 보기를 '정답 여부' 꼬리표와 함께 매 렌더마다 무작위로 섞는다
+  const shuffled = item.opts
+    .map((text,i)=>({text, correct:i===item.a}))
+    .map(o=>({o, k:Math.random()}))
+    .sort((a,b)=>a.k-b.k)
+    .map(x=>x.o);
+  shuffled.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt'; b.type='button'; b.textContent=o.text;
+    b._correct=o.correct;
+    b.onclick=()=>choose(b);
+    opts.appendChild(b);
+  });
+
+  const ex=document.createElement('div');
+  ex.className='explain'; ex.id='ex';
+
+  const row=document.createElement('div');
+  row.className='row';
+  const sc=document.createElement('div');
+  sc.className='score'; sc.textContent=`점수 ${score} / ${QUIZ.length}`;
+  const next=document.createElement('button');
+  next.className='btn'; next.id='next'; next.textContent = idx===QUIZ.length-1 ? '결과 보기' : '다음 문제';
+  next.disabled=true;
+  next.onclick=advance;
+  row.append(sc,next);
+
+  card.append(num,q,opts,ex,row);
+}
+
+function choose(btn){
+  if(answered) return;
+  answered=true;
+  const buttons=card.querySelectorAll('.opt');
+  buttons.forEach(b=>{ b.disabled=true; if(b._correct) b.classList.add('correct'); });
+  if(btn._correct){ score++; }
+  else { btn.classList.add('wrong'); }
+
+  const ex=document.getElementById('ex');
+  const verdict = btn._correct ? '정답이에요! ' : '아쉬워요. ';
+  ex.innerHTML='<b>'+verdict+'</b>'+QUIZ[idx].ex;
+  ex.classList.add('show');
+
+  card.querySelector('.score').textContent=`점수 ${score} / ${QUIZ.length}`;
+  document.getElementById('next').disabled=false;
+}
+
+function advance(){
+  if(idx<QUIZ.length-1){ idx++; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+  else showResult();
+}
+
+function showResult(){
+  drawProgress();
+  prog.querySelectorAll('span').forEach(s=>s.className='done');
+  const pct=Math.round(score/QUIZ.length*100);
+  let msg;
+  if(pct===100) msg='완벽해요. 절차적 하늘 생성의 핵심을 확실히 잡으셨네요.';
+  else if(pct>=60) msg='잘하셨어요. 헷갈린 개념은 해당 페이지에서 다시 만져보면 확실해집니다.';
+  else msg='개념을 한 번 더 훑어볼까요? 2D·3D 페이지에서 슬라이더로 직접 체험하면 빠르게 잡혀요.';
+
+  card.innerHTML=`
+    <div class="result">
+      <div class="big">${score} / ${QUIZ.length}</div>
+      <p>${msg}</p>
+      <div class="links">
+        <button class="btn" type="button" onclick="restart()">다시 풀기</button>
+        <a class="ghost" href="cloud-3d-lab.html">3D 구름으로</a>
+        <a class="ghost" href="index.html">홈으로</a>
+      </div>
+    </div>`;
+}
+
+function restart(){ idx=0; score=0; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+render();
+</script>
+</body>
+</html>
