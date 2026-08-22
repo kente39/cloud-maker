@@ -27,6 +27,8 @@
     color:var(--ink);
     line-height:1.65;
     -webkit-font-smoothing:antialiased;
+    word-break:keep-all;        /* 한국어를 어절(띄어쓰기) 단위로 줄바꿈 */
+    overflow-wrap:break-word;   /* 아주 긴 단어/URL은 예외적으로 끊어 넘침 방지 */
   }
   .wrap{max-width:920px;margin:0 auto;padding:0 20px}
 

@@ -26,6 +26,7 @@
     font-family:"Segoe UI",-apple-system,"Helvetica Neue",sans-serif;
     background:var(--bg);color:var(--ink);line-height:1.65;
     -webkit-font-smoothing:antialiased;
+    word-break:keep-all;overflow-wrap:break-word;
   }
   .wrap{max-width:960px;margin:0 auto;padding:0 22px}
 
@@ -240,7 +241,11 @@
       <div class="stage">
         <div class="cap">쌓아 올린 단면들 <span class="pill d3">3D 볼륨</span></div>
         <div class="slice-strip" id="slice-strip"></div>
-        <div class="note">각 조각은 깊이가 조금씩 다른 2D 노이즈입니다. 나란히 쌓으면 "속이 꽉 찬" 구름 덩어리 — 즉 <b>부피(volume)</b>를 가진 구름이 됩니다.</div>
+        <div class="cap" style="margin-top:16px">하나로 포갠 모습 <span class="pill d3">합성 · 덩어리</span></div>
+        <div style="display:flex;justify-content:center;margin-top:6px">
+          <canvas id="c-loaf" width="130" height="130" style="width:190px;height:190px;border-radius:14px;display:block"></canvas>
+        </div>
+        <div class="note">각 조각은 깊이가 조금씩 다른 2D 노이즈입니다. 나란히 쌓으면 "속이 꽉 찬" 구름 덩어리 — 즉 <b>부피(volume)</b>를 가진 구름이 됩니다. <b>조각 수를 늘릴수록</b> 위 합성 덩어리가 점점 진하고 매끈해지는 걸 보세요.</div>
       </div>
     </div>
   </section>
@@ -248,7 +253,7 @@
   <!-- STEP 3: how to see it -->
   <section class="step">
     <div class="step-num">차이점 ① · 핵심</div>
-    <h2>그런데 3D를 어떻게 "보지"?</h2>
+    <h2>그런데 3D는 어떻게 보는 걸까?</h2>
     <p class="lead">2D는 쉬웠어요. 격자에 색을 칠하면 그게 곧 그림이었으니까. 하지만 3D 덩어리는 속이 꽉 차 있어서 그냥 볼 수 없습니다. 눈에서 <span class="tag3d">광선을 쏘아</span> 안개를 뚫고 지나가며 짙기를 더해가야 해요. 이게 <b>레이마칭(ray marching)</b>입니다.</p>
     <div class="analogy">
       <b>비유:</b> 안개 낀 방에 손전등을 비추는 것과 같아요. 빛이 안개를 조금씩 통과할 때마다 뿌옇게 쌓입니다. 컴퓨터는 눈에서 광선을 쏘아 <b>일정 간격으로 멈춰 서며</b> "여기 안개 얼마나 짙지?"를 반복해 묻고, 그 값을 차곡차곡 더합니다.
@@ -486,6 +491,27 @@ function drawLoaf(){
     const s=document.createElement('span');s.textContent='조각 '+(i+1);
     wrap.appendChild(s);strip.appendChild(wrap);
   }
+  paintLoaf(n);   // 하나로 포갠 합성 덩어리 갱신
+}
+// N개 깊이 슬라이스를 앞→뒤로 알파 합성해 '속이 찬' 덩어리 한 장으로
+function paintLoaf(n){
+  const cv=document.getElementById('c-loaf');
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const img=ctx.createImageData(W,H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let alpha=0;
+    for(let i=0;i<n;i++){
+      let d=fbm3(x/W*4, y/H*4, i*0.35, 5);
+      d=(d-0.2)*1.8+0.35;
+      const a=Math.max(0,Math.min(1,d)-0.42)*0.95; // 문턱 넘는 부분만 구름
+      alpha+=(1-alpha)*a;                            // 앞 조각이 뒤를 가림
+    }
+    alpha=Math.min(1,alpha*1.25);
+    const [r,g,b]=cloudColor(alpha);
+    const k=(y*W+x)*4;
+    img.data[k]=r;img.data[k+1]=g;img.data[k+2]=b;img.data[k+3]=255;
+  }
+  ctx.putImageData(img,0,0);
 }
 
 /* ============ STEP3: ray march intuition (2D cross-section) ============ */
@@ -592,8 +618,6 @@ float shape(vec3 q){
   if(uWarp>0.001){
     vec3 w=warp(q);
     if(uWarpLevels>=2){ w=warp(q + 4.0*w); }   // 두 겹 워핑: 더 유기적·비쌈
-    w.x*=(1.0+uStretch);                        // 수평으로 늘려 바람에 찢긴 결
-    w.z*=(1.0+uStretch);
     q=q + uWarp*w;
   }
   return fbm(q);
@@ -603,6 +627,9 @@ float density(vec3 p){
   float shell=smoothstep(1.35,0.55,r);
   if(shell<=0.0) return 0.0;
   vec3 q=p*2.1+vec3(uTime*uWind,0.0,uTime*uWind*0.5);
+  q*=(1.0+uStretch*0.75);            // 고도↑ → 잔 결(권운)
+  q.x/=(1.0+uStretch*1.2);           // 수평으로 늘려 바람에 찢긴 새털결
+  q.z/=(1.0+uStretch*1.2);
   float n=shape(q);
   float d=smoothstep(uCoverage,uCoverage+uSoft,n)*shell;
   return d*uDensity;
@@ -613,6 +640,9 @@ float densityLight(vec3 p){
   float shell=smoothstep(1.35,0.55,r);
   if(shell<=0.0) return 0.0;
   vec3 q=p*2.1+vec3(uTime*uWind,0.0,uTime*uWind*0.5);
+  q*=(1.0+uStretch*0.75);
+  q.x/=(1.0+uStretch*1.2);
+  q.z/=(1.0+uStretch*1.2);
   float n=fbm(q);
   float d=smoothstep(uCoverage,uCoverage+uSoft,n)*shell;
   return d*uDensity;
@@ -647,9 +677,9 @@ void main(){
       float ld=0.0; vec3 lp=p;
       for(int j=0;j<6;j++){ lp+=sun*0.16;
         if(uHiShadow==1){ ld+=density(lp); } else { ld+=densityLight(lp); } }
-      float shadow=exp(-ld*1.5);
+      float shadow=exp(-ld*2.1);
       vec3 lit=mix(shadeCol,sunCol,shadow);
-      float a=clamp(d*stepLen*3.2,0.0,1.0);
+      float a=clamp(d*stepLen*5.5,0.0,1.0);
       col+=(1.0-alpha)*a*lit;
       alpha+=(1.0-alpha)*a;
     }
