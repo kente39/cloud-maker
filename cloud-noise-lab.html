@@ -136,10 +136,13 @@
     background:#0d1b2a}
   .canvas-note{font-size:12.5px;color:var(--ink-soft);margin-top:9px;line-height:1.45}
 
-  .octave-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
-  .octave-mini{flex:1;min-width:0;text-align:center}
-  .octave-mini canvas{border:1px solid var(--line)}
+  .octave-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:4px}
+  .octave-mini{min-width:0;text-align:center}
+  .octave-mini canvas{border:1px solid var(--line);width:100%;height:auto;max-width:72px}
   .octave-mini span{font-size:11px;color:var(--ink-soft);display:block;margin-top:4px}
+  @media (max-width:760px){
+    .octave-row{grid-template-columns:repeat(8,64px);overflow-x:auto;padding-bottom:6px}
+  }
 
   .legend{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--ink-soft);
     margin-top:8px;flex-wrap:wrap}
@@ -526,11 +529,11 @@ function drawFBM(){
   const pers=+document.getElementById('s-pers').value;
   document.getElementById('v-oct').textContent=oct;
   document.getElementById('v-pers').textContent=pers.toFixed(2);
-  // octave strip: 최대 5개 미니 캔버스로 각 겹 보여주기
+  // octave strip: 각 겹을 미니 캔버스로 보여주기 (슬라이더 최대치 8과 일치)
   const strip=document.getElementById('octave-strip');
   strip.innerHTML='';
   const baseFreq=3;
-  const show=Math.min(oct,5);
+  const show=oct;
   for(let o=0;o<show;o++){
     const wrap=document.createElement('div');
     wrap.className='octave-mini';

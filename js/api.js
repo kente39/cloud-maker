@@ -63,6 +63,8 @@ async function runAnalyze(){
   const text=input.value.trim();
   // 실패 처리 ①: 빈 입력 (프론트 1차 검증)
   if(!text){ status.className='ai-status error'; status.textContent='구름 설명을 입력해주세요.'; return; }
+  // 입력 길이 제한(서버 500자 컷오프와 일치) — 불필요한 요청 사전 차단
+  if(text.length>500){ status.className='ai-status error'; status.textContent='입력은 500자 이하로 작성해주세요.'; return; }
 
   // 중복 전송 방지: 이미 요청 중이면 무시(Enter 연타 대비)
   const btn=document.getElementById('ai-go');
@@ -72,6 +74,7 @@ async function runAnalyze(){
   status.textContent='AI가 구름 분위기를 분석하고 있어요…';
   const label=btn?btn.textContent:'';
   if(btn){ btn.disabled=true; btn.textContent='생성 중…'; }   // 요청 잠금
+  input.disabled=true;                                        // 입력창도 잠금(요청 중 표시)
 
   // 실패 처리 ②: 타임아웃 (서버리스 지연 대비, 12초)
   const ctrl=new AbortController();
@@ -116,5 +119,6 @@ async function runAnalyze(){
   }finally{
     clearTimeout(timer);
     if(btn){ btn.disabled=false; btn.textContent=label; }   // 요청 잠금 해제
+    input.disabled=false;                                   // 입력창 잠금 해제
   }
 }
